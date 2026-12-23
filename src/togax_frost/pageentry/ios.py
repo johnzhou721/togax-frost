@@ -195,8 +195,14 @@ class WebView(_NavigationEdge, webview.WebView):
         return self.native.scrollView
 
 
-class MapView(_NavigationEdge, mapview.MapView):
-    @property
-    def _scroll_view(self):
-        # MKMapView handles its safe area itself. Its internal views are private.
-        return None
+# Legacy navigation bars cannot track MapKit's private scroll view.
+if _liquid_glass():
+
+    class MapView(_NavigationEdge, mapview.MapView):
+        @property
+        def _scroll_view(self):
+            # MKMapView handles its safe area itself. Its internal views are private.
+            return None
+
+else:
+    MapView = mapview.MapView

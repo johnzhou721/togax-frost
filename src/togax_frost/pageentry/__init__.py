@@ -42,6 +42,6 @@ class WebView(_PageEntry, toga.WebView):
 
 
 class MapView(_PageEntry, toga.MapView):
-    """A map that can extend under the navigation bar."""
+    """A map that extends under the navigation bar only with Liquid Glass."""
 
     _entry_point = "MapView"

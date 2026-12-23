@@ -29,7 +29,7 @@ You can also import individual classes from `togax_frost.pageentry`.
 | `PageEntry.DetailContainer` | Passes the navigation inset through the context and preserves its logical layout height. |
 | `PageEntry.DetailedList` | Lets rows scroll under the bar, including in a detail context. |
 | `PageEntry.WebView` | Uses the web view's own scroll view for navigation tracking. |
-| `PageEntry.MapView` | Extends the map surface. MapKit manages its controls and internal scrolling. |
+| `PageEntry.MapView` | Extends under the title bar only with Liquid Glass. Uses the stock Toga map on iOS 18 and earlier and in compatibility mode. |
 
 Other platforms use the corresponding stock widget wherever Toga implements it. Each class inherits the Toga constructor, events and public API. You can freely mix opt-in and ordinary widgets.
 
