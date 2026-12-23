@@ -1,0 +1,155 @@
+"""PageEntry implementations for the iOS scaffold in johnzhou721/toga dev."""
+
+import re
+from functools import cache
+from weakref import ref
+
+from rubicon.objc import ObjCClass
+from toga_iOS.libs import NSBundle
+from toga_iOS.widgets import detailedlist, mapview, scrollcontainer, webview
+
+from ._navigation import edge_widgets, top_page
+
+# NSDirectionalRectEdgeTop
+_TOP = 1
+# UIScrollViewContentInsetAdjustmentAlways
+_ALWAYS = 3
+
+
+@cache
+def _system_version():
+    device = ObjCClass("UIDevice").currentDevice
+    return int(str(device.systemVersion).split(".")[0])
+
+
+@cache
+def _liquid_glass():
+    if _system_version() < 26:
+        return False
+    info = NSBundle.mainBundle.objectForInfoDictionaryKey
+    if info("UIDesignRequiresCompatibility"):
+        return False
+    # An app linked against the older SDK still uses the old design on 26.
+    sdk = re.search(r"\d+", str(info("DTSDKName") or ""))
+    return sdk is None or int(sdk.group()) >= 26
+
+
+class _NavigationEdge:
+    _bound_page = None
+    uses_top_edge = True
+
+    @property
+    def _scroll_view(self):
+        return self.native
+
+    def _track(self, page):
+        """Ask older UIKit to observe the correct scroller inside a context."""
+        previous = self._bound_page() if self._bound_page is not None else None
+        if previous is page:
+            return
+        view = self._scroll_view
+        if previous is not None:
+            controller = previous.controller
+            if controller.contentScrollViewForEdge(_TOP) == view:
+                controller.setContentScrollView(None, forEdge=_TOP)
+        self._bound_page = None
+        if page is not None and view is not None:
+            page.controller.setContentScrollView(view, forEdge=_TOP)
+            self._bound_page = ref(page)
+
+    def set_window(self, window):
+        if window is None:
+            self._track(None)
+        super().set_window(window)
+
+    def set_hidden(self, hidden):
+        super().set_hidden(hidden)
+        if hidden:
+            self._track(None)
+        elif self.container:
+            # A visibility change alone doesn't trigger Pack layout.
+            self.interface.refresh()
+
+    def set_bounds(self, x, y, width, height):
+        # Toga has already applied margins and ancestor offsets. Work only
+        # with the native constraints, leaving Pack and the bottom edge alone.
+        modern = _liquid_glass()
+        page = None
+        if y == 0 and height > 0 and width > 0:
+            page = top_page(self, simple=not modern)
+        inset = max(0, page.top_inset) if page is not None else 0
+
+        # Before iOS 15 the controller only has automatic discovery. On
+        # modern iOS, allow UIKit to handle multiple adjacent edge effects.
+        if not modern and _system_version() >= 15:
+            self._track(page if inset else None)
+
+        self._prepare_viewport(inset)
+        super().set_bounds(x, y - inset, width, height + inset)
+
+    def _prepare_viewport(self, inset):
+        pass
+
+
+class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
+    _has_columns = False
+
+    @property
+    def passes_top_edge(self):
+        return (
+            _liquid_glass()
+            and self.interface.horizontal
+            and not self.interface.vertical
+        )
+
+    @property
+    def uses_top_edge(self):
+        return self.interface.vertical
+
+    def set_content(self, widget):
+        super().set_content(widget)
+        if widget is None and self._has_columns:
+            # Clearing the document does not trigger content_refreshed.
+            self._has_columns = False
+            self.interface.refresh()
+
+    def content_refreshed(self, container):
+        super().content_refreshed(container)
+        # The viewport can be laid out before its document, and replacing
+        # the document only refreshes its own layout. Revisit the outer
+        # constraints when the document gains or loses an edge scroller.
+        if self.passes_top_edge:
+            needed = any(edge_widgets(container.content, simple=False))
+            if needed != self._has_columns:
+                self._has_columns = needed
+                self.interface.refresh()
+
+    def _prepare_viewport(self, inset):
+        # A horizontal-only host clips its document. Give it room above
+        # the document, too. UIKit's default scrollable-axes policy would
+        # omit the top inset on this non-scrolling axis. Toga dev subtracts
+        # adjustedContentInset when sizing the document and computing offsets.
+        if inset and self.passes_top_edge:
+            if not hasattr(self, "_original_adjustment"):
+                self._original_adjustment = self.native.contentInsetAdjustmentBehavior
+                self.native.contentInsetAdjustmentBehavior = _ALWAYS
+        elif hasattr(self, "_original_adjustment"):
+            self.native.contentInsetAdjustmentBehavior = self._original_adjustment
+            del self._original_adjustment
+
+
+class DetailedList(_NavigationEdge, detailedlist.DetailedList):
+    pass
+
+
+class WebView(_NavigationEdge, webview.WebView):
+    @property
+    def _scroll_view(self):
+        return self.native.scrollView
+
+
+class MapView(_NavigationEdge, mapview.MapView):
+    @property
+    def _scroll_view(self):
+        # MKMapView handles its safe area itself. Its internal views are private.
+        return None

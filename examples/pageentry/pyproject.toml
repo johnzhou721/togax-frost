@@ -1,0 +1,20 @@
+[tool.briefcase]
+project_name = "PageEntry"
+bundle = "org.example"
+version = "0.0.1"
+license = "LicenseRef-Undeclared"
+url = "https://github.com/johnzhou721/togax-frost"
+authors = [{name = "johnzhou721"}]
+
+[tool.briefcase.app.pageentry]
+formal_name = "PageEntry"
+description = "Explore PageEntry on root and pushed iOS screens"
+sources = ["pageentry"]
+requires = [
+    "../../../toga/travertino",
+    "../../../toga/core",
+    "../..",
+]
+
+[tool.briefcase.app.pageentry.iOS]
+requires = ["../../../toga/iOS"]

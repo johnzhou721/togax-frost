@@ -1,0 +1,89 @@
+import toga
+from toga.constants import COLUMN, ROW
+
+from togax_frost import PageEntry
+
+# Change this to toga to compare the same layouts with stock widgets.
+widgets = PageEntry
+
+
+def article(name):
+    return widgets.ScrollContainer(
+        horizontal=False,
+        content=toga.Box(
+            direction=COLUMN,
+            children=[
+                toga.Label(
+                    f"  {name}   /   {index:02}",
+                    height=72,
+                    color="#102A43",
+                    background_color=("#9DE3D7", "#FDD6AF", "#BBD4FC")[index % 3],
+                )
+                for index in range(1, 41)
+            ],
+        ),
+    )
+
+
+def columns():
+    return widgets.ScrollContainer(
+        vertical=False,
+        content=toga.Box(
+            direction=ROW,
+            children=[
+                widgets.DetailedList(
+                    width=270,
+                    data=[(name, f"Track {i}") for i in range(1, 51)],
+                )
+                for name in ("Piano", "Cello", "Violin")
+            ],
+        ),
+    )
+
+
+def library():
+    return toga.DetailContainer(
+        context=widgets.DetailedList(
+            data=[(f"Volume {n}", "Read chapters") for n in range(1, 41)]
+        ),
+        on_show_detail=show_volume,
+    )
+
+
+def show_volume(widget, selection, **kwargs):
+    widget.detail_title = selection.title
+    widget.detail = article(selection.title)
+
+
+class Demo(toga.App):
+    def startup(self):
+        self.pages = {
+            "Article": lambda: article("Article"),
+            "Two pushes": library,
+            "Columns": columns,
+            "Map": widgets.MapView,
+            "Web": lambda: widgets.WebView(
+                content='<meta name="viewport" content="width=device-width">'
+                + "".join(f"<h1>Chapter {i}</h1>" for i in range(1, 61))
+            ),
+        }
+        self.main_window = toga.MainWindow(title="PageEntry")
+        self.main_window.content = toga.DetailContainer(
+            context=widgets.DetailedList(
+                data=[
+                    (name, f"Collection {n}")
+                    for n in range(1, 9)
+                    for name in self.pages
+                ]
+            ),
+            on_show_detail=self.open_page,
+        )
+        self.main_window.show()
+
+    def open_page(self, widget, selection, **kwargs):
+        widget.detail_title = selection.title
+        widget.detail = self.pages[selection.title]()
+
+
+if __name__ == "__main__":
+    Demo("PageEntry", "org.example.pageentry").main_loop()
