@@ -87,6 +87,65 @@ class _NavigationEdge:
         self._prepare_viewport(inset)
         super().set_bounds(x, y - inset, width, height + inset)
 
+        self._debug_layout(page, (x, y, width, height), inset, modern)
+
+    _debug_timer = None
+
+    def _debug_layout(self, page, bounds, inset, modern):
+        tag = f"[PageEntry] {type(self).__name__}@{id(self):x}"
+        try:
+            print(
+                f"{tag} layout glass={modern} pack={bounds} appliedTop={inset} "
+                f"page={id(page) if page else None} container={id(self.container)}",
+                flush=True,
+            )
+            self._debug_snapshot(tag, "immediate")
+            # Wait for Auto Layout and the navigation transition without
+            # forcing layout or changing the scroll view's insets.
+            if self._debug_timer is not None:
+                self._debug_timer.cancel()
+            if self.interface.app is not None:
+                self._debug_timer = self.interface.app.loop.call_later(
+                    0.6, self._debug_snapshot, tag, "settled"
+                )
+        except (AttributeError, RuntimeError, TypeError, ValueError) as error:
+            print(f"{tag} diagnostic error {error!r}", flush=True)
+
+    def _debug_snapshot(self, tag, phase):
+        try:
+            if self.container is None or self.interface.scaffold is None:
+                print(f"{tag} {phase} detached", flush=True)
+                return
+            host = self.interface.scaffold._impl
+            page = top_page(self, simple=not _liquid_glass())
+            parent = self.container.native
+            native = self.native
+            print(
+                f"{tag} {phase} matched={id(page) if page else None} "
+                f"root={id(host.container)} current={id(host.current_container)} "
+                f"rootTop={host.container.top_inset} currentTop={host.current_container.top_inset} "
+                f"bar={host.nav_controller.navigationBar.frame} "
+                f"rootBarHidden={host.navigation_bar_hidden}",
+                flush=True,
+            )
+            print(
+                f"{tag} {phase} parentFrame={parent.frame} parentSafe={parent.safeAreaInsets} "
+                f"parentTop={self.container.top_inset} clips={parent.clipsToBounds} "
+                f"frame={native.frame} safe={native.safeAreaInsets}",
+                flush=True,
+            )
+            view = self._scroll_view
+            if view is not None:
+                print(
+                    f"{tag} {phase} behavior={view.contentInsetAdjustmentBehavior} "
+                    f"raw={view.contentInset} adjusted={view.adjustedContentInset} "
+                    f"offset={view.contentOffset} size={view.contentSize} "
+                    f"logicalY={view.contentOffset.y + view.adjustedContentInset.top}",
+                    flush=True,
+                )
+        except (AttributeError, RuntimeError, TypeError, ValueError) as error:
+            print(f"{tag} {phase} diagnostic error {error!r}", flush=True)
+
     def _prepare_viewport(self, inset):
         pass
 
