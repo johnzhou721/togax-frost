@@ -3,7 +3,7 @@
 import toga
 from toga.platform import get_factory
 
-__all__ = ["DetailedList", "MapView", "ScrollContainer", "WebView"]
+__all__ = ["DetailContainer", "DetailedList", "MapView", "ScrollContainer", "WebView"]
 
 
 class _PageEntry:
@@ -21,6 +21,12 @@ class ScrollContainer(_PageEntry, toga.ScrollContainer):
     """A scroll container that can draw under a navigation bar."""
 
     _entry_point = "ScrollContainer"
+
+
+class DetailContainer(_PageEntry, toga.DetailContainer):
+    """Pass the navigation bar inset through to the context layout."""
+
+    _entry_point = "DetailContainer"
 
 
 class DetailedList(_PageEntry, toga.DetailedList):

@@ -12,6 +12,7 @@ dependencies = ["toga-core>=0.5.1.dev0"]
 
 [project.entry-points."togax_frost.backend.toga_iOS"]
 ScrollContainer = "togax_frost.pageentry.ios:ScrollContainer"
+DetailContainer = "togax_frost.pageentry.ios:DetailContainer"
 DetailedList = "togax_frost.pageentry.ios:DetailedList"
 MapView = "togax_frost.pageentry.ios:MapView"
 WebView = "togax_frost.pageentry.ios:WebView"

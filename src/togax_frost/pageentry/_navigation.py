@@ -30,7 +30,11 @@ def edge_widgets(root, *, simple):
     # to the separate page created by Scaffold.push(), even for nested details.
     context = getattr(root, "context_container", None)
     if context is not None:
-        yield from edge_widgets(context.content, simple=simple)
+        # A stock context starts below the bar. Its children cannot safely
+        # extend outside it because UIKit no longer reports the covered area.
+        if getattr(root, "passes_context_inset", False):
+            yield root
+            yield from edge_widgets(context.content, simple=simple)
         return
 
     # Stop at a vertical scroller. Only an opted-in horizontal viewport

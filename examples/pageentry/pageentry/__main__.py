@@ -42,7 +42,7 @@ def columns():
 
 
 def library():
-    return toga.DetailContainer(
+    return widgets.DetailContainer(
         context=widgets.DetailedList(
             data=[(f"Volume {n}", "Read chapters") for n in range(1, 41)]
         ),
@@ -68,7 +68,7 @@ class Demo(toga.App):
             ),
         }
         self.main_window = toga.MainWindow(title="PageEntry")
-        self.main_window.content = toga.DetailContainer(
+        self.main_window.content = widgets.DetailContainer(
             context=widgets.DetailedList(
                 data=[
                     (name, f"Collection {n}")

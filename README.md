@@ -4,7 +4,7 @@ Optional widgets for Toga by @johnzhou721. Importing Frost leaves the standard T
 
 ## PageEntry
 
-PageEntry lets moving content show through the iOS navigation bar. UIKit supplies the blur and scroll edge effects. To opt in, replace the scrolling widget where it is constructed. Keep the same window, scaffold, containers and styles.
+PageEntry lets moving content show through the iOS navigation bar. UIKit supplies the blur and scroll edge effects. To opt in, replace the scrolling widget where it is constructed. Keep the same window, scaffold and styles. If the scroller is in a detail context, use `PageEntry.DetailContainer` around it.
 
 ```python
 import toga
@@ -26,7 +26,8 @@ You can also import individual classes from `togax_frost.pageentry`.
 | Widget | iOS behavior |
 | --- | --- |
 | `PageEntry.ScrollContainer` | Extends a vertical viewport beneath the bar. The document uses Toga's inset-aware positioning. |
-| `PageEntry.DetailedList` | Lets rows scroll under the bar, including the context list of a `toga.DetailContainer`. |
+| `PageEntry.DetailContainer` | Passes the navigation inset through the context and preserves its logical layout height. |
+| `PageEntry.DetailedList` | Lets rows scroll under the bar, including in a detail context. |
 | `PageEntry.WebView` | Uses the web view's own scroll view for navigation tracking. |
 | `PageEntry.MapView` | Extends the map surface. MapKit manages its controls and internal scrolling. |
 
@@ -37,7 +38,7 @@ Other platforms use the corresponding stock widget wherever Toga implements it. 
 PageEntry uses the **owning screen's** top inset. It adjusts only the native view's top and height, keeping the bottom edge and Pack layout unchanged. UIKit accounts for the covered area with adjusted content insets. Leave the top margin at zero to meet the bar. A header, spacer or positive top margin above the scroller keeps it below the bar.
 
 - The root of a window with a hidden navigation bar stays unchanged. A pushed detail has its own navigation bar and can use PageEntry even in that window.
-- Use ordinary `toga.DetailContainer` instances. The context stays on its original screen. Each pushed detail is evaluated separately, including during a swipe back. Nested detail containers use the same rule.
+- Use `PageEntry.DetailContainer` at each level of a nested context. A stock `toga.DetailContainer` stops the effect at its context boundary. The context stays on its original screen. Each pushed detail is evaluated separately, including during a swipe back. Nested detail containers use the same rule.
 - On iOS 18 and earlier, or in design compatibility mode, use a single path to the scrolling view. Single-child boxes and detail contexts can wrap it. On iOS 15 and later in this mode, PageEntry tells the screen controller which scroll view to track. Older systems use UIKit's own discovery.
 - With Liquid Glass on iOS 26+, several panes can meet the same edge. To scroll a row of vertical panes horizontally, use a `PageEntry.ScrollContainer(vertical=False)` around a row of PageEntry panes. A vertical scroller owns the edge and its children cannot claim it a second time.
 - A stock scroll viewport or a separate tab controller is a boundary. PageEntry does not change bottom bars, navigation delegates or a window's safe area.

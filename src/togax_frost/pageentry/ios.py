@@ -6,7 +6,13 @@ from weakref import ref
 
 from rubicon.objc import ObjCClass
 from toga_iOS.libs import NSBundle
-from toga_iOS.widgets import detailedlist, mapview, scrollcontainer, webview
+from toga_iOS.widgets import (
+    detailcontainer,
+    detailedlist,
+    mapview,
+    scrollcontainer,
+    webview,
+)
 
 from ._navigation import edge_widgets, top_page
 
@@ -148,6 +154,27 @@ class _NavigationEdge:
 
     def _prepare_viewport(self, inset):
         pass
+
+
+class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
+    passes_context_inset = True
+
+    @property
+    def _scroll_view(self):
+        # Only the scrolling child should register with the controller.
+        return None
+
+    def _prepare_viewport(self, inset):
+        context = self.context_container
+        if context.top_inset != inset:
+            # The native context now covers the bar. Its logical height is
+            # still bounds.height - top_inset. Constraints add top_inset to
+            # every child, so only children extending upward cancel it out.
+            # Assign rather than accumulate, even for nested contexts.
+            context.top_inset = inset
+            # The logical size can be unchanged across an inset change.
+            self.last_refreshed_size = None
+            context.native.setNeedsLayout()
 
 
 class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
