@@ -44,11 +44,10 @@ PageEntry uses the **owning screen's** top inset. It adjusts only the native vie
 
 ### Run the iOS example
 
-Use [johnzhou721/toga on dev](https://github.com/johnzhou721/toga/tree/dev) for the scaffold, DetailContainer and scroll inset changes. The demo expects sibling checkouts named `toga` and `togax-frost`. On a Mac with Xcode, start in their parent directory with this Frost branch checked out. Skip the clone if you already have the Toga checkout on `dev`.
+Briefcase fetches Travertino, Toga core and the iOS backend from [johnzhou721/toga on dev](https://github.com/johnzhou721/toga/tree/dev). It builds Frost from this checkout. On a Mac with Xcode and Git, start at the root of the Frost repository.
 
 ```sh
-git clone --branch dev https://github.com/johnzhou721/toga.git toga
-cd togax-frost/examples/pageentry
+cd examples/pageentry
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install briefcase
@@ -57,7 +56,7 @@ briefcase run iOS
 
 Scroll the first list, open **Two pushes**, select a volume, then swipe back. **Columns** demonstrates horizontal and vertical scrolling on iOS 26. To compare layouts, change `widgets = PageEntry` to `widgets = toga` in [the demo](examples/pageentry/pageentry/__main__.py) and run `briefcase run iOS -u`. Compare first and last rows, scroll range and the position of the list on return. Use the iOS 26 SDK for Liquid Glass.
 
-For your own Briefcase project, include the Frost checkout and the matching Toga `travertino`, `core` and `iOS` directories in the requirements, as in [the example configuration](examples/pageentry/pyproject.toml). Install Frost as a package so Toga can discover the `togax_frost.backend.toga_iOS` entry points. A new platform can supply any subset of these names in its own Frost backend group.
+For your own Briefcase project, copy the Git requirements from [the example configuration](examples/pageentry/pyproject.toml) and replace `../..` with the path to your Frost checkout. Install Frost as a package so Toga can discover the `togax_frost.backend.toga_iOS` entry points. A new platform can supply any subset of these names in its own Frost backend group.
 
 ## RenderCanvas
 

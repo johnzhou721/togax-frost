@@ -11,10 +11,12 @@ formal_name = "PageEntry"
 description = "Explore PageEntry on root and pushed iOS screens"
 sources = ["pageentry"]
 requires = [
-    "../../../toga/travertino",
-    "../../../toga/core",
+    "travertino @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=travertino",
+    "toga-core @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=core",
     "../..",
 ]
 
 [tool.briefcase.app.pageentry.iOS]
-requires = ["../../../toga/iOS"]
+requires = [
+    "toga-iOS @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=iOS",
+]
