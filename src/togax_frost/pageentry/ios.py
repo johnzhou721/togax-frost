@@ -14,12 +14,10 @@ from toga_iOS.widgets import (
     webview,
 )
 
-from ._navigation import edge_widgets, top_page
+from ._navigation import top_page
 
 # NSDirectionalRectEdgeTop
 _TOP = 1
-# UIScrollViewContentInsetAdjustmentAlways
-_ALWAYS = 3
 
 
 @cache
@@ -178,50 +176,13 @@ class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
 
 
 class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
-    _has_columns = False
-
-    @property
-    def passes_top_edge(self):
-        return (
-            _liquid_glass()
-            and self.interface.horizontal
-            and not self.interface.vertical
-        )
-
     @property
     def uses_top_edge(self):
         return self.interface.vertical
 
-    def set_content(self, widget):
-        super().set_content(widget)
-        if widget is None and self._has_columns:
-            # Clearing the document does not trigger content_refreshed.
-            self._has_columns = False
-            self.interface.refresh()
-
-    def content_refreshed(self, container):
-        super().content_refreshed(container)
-        # The viewport can be laid out before its document, and replacing
-        # the document only refreshes its own layout. Revisit the outer
-        # constraints when the document gains or loses an edge scroller.
-        if self.passes_top_edge:
-            needed = any(edge_widgets(container.content, simple=False))
-            if needed != self._has_columns:
-                self._has_columns = needed
-                self.interface.refresh()
-
-    def _prepare_viewport(self, inset):
-        # A horizontal-only host clips its document. Give it room above
-        # the document, too. UIKit's default scrollable-axes policy would
-        # omit the top inset on this non-scrolling axis. Toga dev subtracts
-        # adjustedContentInset when sizing the document and computing offsets.
-        if inset and self.passes_top_edge:
-            if not hasattr(self, "_original_adjustment"):
-                self._original_adjustment = self.native.contentInsetAdjustmentBehavior
-                self.native.contentInsetAdjustmentBehavior = _ALWAYS
-        elif hasattr(self, "_original_adjustment"):
-            self.native.contentInsetAdjustmentBehavior = self._original_adjustment
-            del self._original_adjustment
+    @property
+    def uses_side_edge(self):
+        return self.interface.horizontal
 
 
 class DetailedList(_NavigationEdge, detailedlist.DetailedList):

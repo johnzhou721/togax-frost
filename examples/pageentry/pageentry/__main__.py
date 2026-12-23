@@ -25,20 +25,22 @@ def article(name):
     )
 
 
-def columns():
-    return widgets.ScrollContainer(
-        vertical=False,
-        content=toga.Box(
-            direction=ROW,
-            children=[
-                widgets.DetailedList(
-                    width=270,
-                    data=[(name, f"Track {i}") for i in range(1, 51)],
-                )
-                for name in ("Piano", "Cello", "Violin")
-            ],
-        ),
+def columns(*, scrolling):
+    # Both examples scroll each list vertically. Only the second row pans.
+    sizing = {"width": 270} if scrolling else {"flex": 1}
+    row = toga.Box(
+        direction=ROW,
+        children=[
+            widgets.DetailedList(
+                data=[(name, f"Track {i}") for i in range(1, 51)],
+                **sizing,
+            )
+            for name in ("Piano", "Cello", "Violin")
+        ],
     )
+    if scrolling:
+        return widgets.ScrollContainer(horizontal=True, vertical=False, content=row)
+    return row
 
 
 def library():
@@ -60,7 +62,8 @@ class Demo(toga.App):
         self.pages = {
             "Article": lambda: article("Article"),
             "Two pushes": library,
-            "Columns": columns,
+            "Fixed columns": lambda: columns(scrolling=False),
+            "Scrolling columns": lambda: columns(scrolling=True),
             "Map": widgets.MapView,
             "Web": lambda: widgets.WebView(
                 content='<meta name="viewport" content="width=device-width">'

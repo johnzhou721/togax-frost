@@ -1,13 +1,25 @@
-"""Resolve the top edge of a Toga page without inspecting UIKit's subviews."""
+"""Resolve the edges of a Toga page without inspecting UIKit's subviews."""
+
+from enum import Enum, auto
 
 from toga.constants import HIDDEN, NONE
 
 
-def edge_widgets(root, *, simple):
-    """Yield the outermost scrolling surfaces along the top of a page.
+class Edge(Enum):
+    TITLE_BAR = auto()
+    LEFT_SIDEBAR = auto()
 
-    A Box shares the page's coordinates. A context or scroll document starts
-    new coordinates, so check the top of each enclosing layout separately.
+    @property
+    def allows_cross_axis_extension(self):
+        """Only a sidebar can let a viewport relay its edge to a nested scroller."""
+        return self is Edge.LEFT_SIDEBAR
+
+
+def edge_widgets(root, *, simple, edge=Edge.TITLE_BAR):
+    """Yield the outermost scrolling surfaces along a page edge.
+
+    A Box shares the page's coordinates. A detail context starts
+    new coordinates, so check the edge of each enclosing layout separately.
     """
     if root is None:
         return
@@ -15,7 +27,10 @@ def edge_widgets(root, *, simple):
     widget = root.interface
     if widget.style.visibility == HIDDEN or widget.style.display == NONE:
         return
-    if widget.layout.absolute_content_top != 0:
+    at_top = edge is Edge.TITLE_BAR
+    layout = widget.layout
+    offset = layout.absolute_content_top if at_top else layout.absolute_content_left
+    if offset != 0:
         return
 
     children = widget.children
@@ -23,7 +38,7 @@ def edge_widgets(root, *, simple):
         # Older navigation bars need one unambiguous scroll view.
         if not simple or len(children) == 1:
             for child in children:
-                yield from edge_widgets(child._impl, simple=simple)
+                yield from edge_widgets(child._impl, simple=simple, edge=edge)
         return
 
     # A detail's context stays on this page. Its detail belongs exclusively
@@ -33,22 +48,24 @@ def edge_widgets(root, *, simple):
         # A stock context starts below the bar. Its children cannot safely
         # extend outside it because UIKit no longer reports the covered area.
         if getattr(root, "passes_context_inset", False):
-            yield root
-            yield from edge_widgets(context.content, simple=simple)
+            targets = edge_widgets(context.content, simple=simple, edge=edge)
+            if at_top:
+                # Context layout can precede layout of its children.
+                yield root
+            yield from targets
         return
 
-    # Stop at a vertical scroller. Only an opted-in horizontal viewport
-    # can pass the edge through to independently scrolling columns.
-    if getattr(root, "uses_top_edge", False):
+    # A scroller owns its axis. Only a sidebar may cross a perpendicular
+    # viewport, and only if a nested scroller actually reaches that edge.
+    if getattr(root, "uses_top_edge" if at_top else "uses_side_edge", False):
         yield root
-    elif not simple and getattr(root, "passes_top_edge", False):
-        found = False
-        for column in edge_widgets(root.document_container.content, simple=False):
-            found = True
-            yield column
-        if found:
-            # This viewport also needs to extend or it will clip the columns.
-            yield root
+    elif edge.allows_cross_axis_extension and getattr(root, "uses_top_edge", False):
+        document = getattr(root, "document_container", None)
+        if document is not None:
+            targets = list(edge_widgets(document.content, simple=simple, edge=edge))
+            if targets:
+                yield root
+                yield from targets
 
 
 def top_page(widget, *, simple):
