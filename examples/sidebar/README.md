@@ -1,0 +1,19 @@
+# Sidebar
+
+Run this iOS example on a Mac with Git, Xcode and Briefcase. Use the iOS 26 SDK or newer to see Liquid Glass.
+
+```sh
+cd examples/sidebar
+briefcase run iOS -u -r
+```
+
+The split view has one selected library item. Its secondary column hosts Toga’s navigation stack. The [scaffold](sidebar/scaffold.py) and its [PageEntry patch](sidebar/page_entry.py) live entirely in this example. To compare with stock Toga, remove the patch import in [the app](sidebar/__main__.py) and replace `from togax_frost import page_entry as widgets` with `import toga as widgets`.
+
+## What to try
+
+1. On a wide iPad, drag a color strip sideways. Where the sidebar covers the secondary view, the colors should slide beneath it. Scroll vertically to check the title bar. The buttons should stay clear of the sidebar.
+2. Tap **Open Coast study**. Pan the grid in both directions and toggle the sidebar. The first swatch should remain reachable. Swipe back to the same gallery position.
+3. Narrow the window while a study is open. UIKit should collapse the columns into navigation, with no reserved sidebar gap. Go back to **Library**, select **Color studies**, then widen the window again.
+4. On iPhone or iOS 18, check that navigation still works and the sideways scroll range excludes any extra sidebar space.
+
+The patch uses the secondary page’s actual safe area. If UIKit places the views side by side with no overlap, the page keeps its normal width. In a right-to-left layout the sidebar follows the leading edge.
