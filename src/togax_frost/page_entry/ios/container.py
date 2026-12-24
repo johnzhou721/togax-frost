@@ -22,10 +22,6 @@ Container.allow_left_blur = False
 Container.allow_right_blur = False
 Container.left_is_sidebar = False
 Container.right_is_sidebar = False
-# A scroll document stores both horizontal adjustments in right_inset.
-# Keep its actual sidebar coverage separate from those layout deductions.
-Container.left_sidebar_inset = 0
-Container.right_sidebar_inset = 0
 
 
 def track_scroll_view(self, widget, *, top=0, bottom=0, left=0, right=0):

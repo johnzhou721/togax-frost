@@ -66,7 +66,7 @@ class _NavigationEdge:
                     or self._relay_sidebar(container.left_is_sidebar)
                 )
             ):
-                left = container.left_sidebar_inset or container.left_inset
+                left = container.left_inset
             if (
                 container.allow_right_blur
                 and x + width == container.width
@@ -75,7 +75,7 @@ class _NavigationEdge:
                     or self._relay_sidebar(container.right_is_sidebar)
                 )
             ):
-                right = container.right_sidebar_inset or container.right_inset
+                right = container.right_inset
 
         if page is not None and (top or bottom or left or right):
             page.track_scroll_view(self, top=top, bottom=bottom, left=left, right=right)
