@@ -11,9 +11,6 @@ from togax_frost.libs.ios import supports_liquid_glass
 
 from .base import _NavigationEdge
 
-UIUserInterfaceIdiomPhone = 0
-UIScrollViewContentInsetAdjustmentAlways = 3
-
 
 class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
     scroll_horizontal = True
@@ -66,30 +63,8 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         self._sidebar_insets = left, right
 
     _sidebar_insets = (0, 0)
-    _previous_adjustment = None
-
-    def _adjust_phone_insets(self):
-        # A landscape cutout is part of the viewport, not a navigation edge.
-        # Ask UIKit to inset even when the content currently fits the width.
-        view = self.native
-        safe = view.safeAreaInsets
-        if (
-            self.scroll_horizontal
-            and view.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPhone
-            and (safe.left or safe.right)
-        ):
-            if self._previous_adjustment is None:
-                self._previous_adjustment = view.contentInsetAdjustmentBehavior
-                view.contentInsetAdjustmentBehavior = (
-                    UIScrollViewContentInsetAdjustmentAlways
-                )
-        elif self._previous_adjustment is not None:
-            original = self._previous_adjustment
-            self._previous_adjustment = None
-            view.contentInsetAdjustmentBehavior = original
 
     def content_refreshed(self, container):
-        self._adjust_phone_insets()
         left, right = self._sidebar_insets
         if not (left or right):
             return super().content_refreshed(container)
