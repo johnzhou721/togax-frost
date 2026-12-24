@@ -16,7 +16,6 @@ from togax_frost.libs.uikit import (
 # Owners opt in per instance. A plain scroll document or tab starts a new layout.
 # Only the owning page points to itself. Contexts inherit the page reference.
 Container.scaffold_page = None
-Container.scaffold_tracked = property(lambda self: self.scaffold_page is self)
 Container.allow_top_blur = False
 Container.allow_bottom_blur = False
 Container.allow_left_blur = False
