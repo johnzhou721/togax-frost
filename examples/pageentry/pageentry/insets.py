@@ -1,6 +1,54 @@
 """Read-only diagnostics for stock Toga on iOS."""
 
+from rubicon.objc import ObjCClass
+
 import toga
+
+device = ObjCClass("UIDevice").currentDevice
+ORIENTATIONS = {
+    0: "unknown",
+    1: "portrait",
+    2: "portraitUpsideDown",
+    3: "landscapeLeft",
+    4: "landscapeRight",
+    5: "faceUp",
+    6: "faceDown",
+}
+
+
+def orientation(value, *, interface=False):
+    # UIKit names the interface rotation opposite to the physical device rotation.
+    code = int(value)
+    if interface and code in (3, 4):
+        code = 7 - code
+    return f"{ORIENTATIONS.get(code, 'unknown')}({value})"
+
+
+def scene_snapshot(native):
+    scene = native.windowScene
+    if scene is None:
+        return "  windowScene=detached"
+
+    # Use the legacy readings as a comparison on iOS 26 and later.
+    def geometry(label, source):
+        bounds = source.coordinateSpace.bounds
+        # Protocol getters can appear as methods in Rubicon.
+        if callable(bounds):
+            bounds = bounds()
+        angle = orientation(source.interfaceOrientation, interface=True)
+        return f"  {label} interface={angle} coordinateSpace={bounds}"
+
+    lines = [
+        f"  iOS={device.systemVersion} device={orientation(device.orientation)}",
+        geometry("scene", scene),
+    ]
+    effective = getattr(scene, "effectiveGeometry", None)
+    if effective is not None:
+        lines.append(geometry("effectiveGeometry", effective))
+    manager = scene.statusBarManager
+    if manager is not None:
+        lines.append(f"  statusBar={manager.statusBarFrame}")
+    return "\n".join(lines)
 
 
 def snapshot(window, root_strip):
@@ -29,7 +77,7 @@ def snapshot(window, root_strip):
                 ):
                     scrolls.append((f"row {index}", row))
 
-    lines = [f"[Insets] {name}"]
+    lines = [f"[Insets] {name}", scene_snapshot(window._impl.native)]
     # Read the UIWindow through Toga. Rubicon may expose UIView.window as a method.
     for label, view in (
         ("window", window._impl.native),

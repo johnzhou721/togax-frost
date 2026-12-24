@@ -125,18 +125,22 @@ class Demo(toga.App):
         if toga.platform.current_platform != "iOS":
             return
 
-        from .insets import snapshot
+        from .insets import device, snapshot
 
-        previous = printed = None
-        while True:
-            await asyncio.sleep(0.25)
-            current = snapshot(self.main_window, self.root_strip)
-            # Wait for two matching samples after a push, rotation or scroll.
-            if current == previous and current != printed:
-                if current:
-                    print(current, flush=True)
-                printed = current
-            previous = current
+        device.beginGeneratingDeviceOrientationNotifications()
+        try:
+            previous = printed = None
+            while True:
+                await asyncio.sleep(0.25)
+                current = snapshot(self.main_window, self.root_strip)
+                # Wait for two matching samples after a push, rotation or scroll.
+                if current == previous and current != printed:
+                    if current:
+                        print(current, flush=True)
+                    printed = current
+                previous = current
+        finally:
+            device.endGeneratingDeviceOrientationNotifications()
 
     def open_page(self, widget, selection, **kwargs):
         widget.detail_title = selection.title
