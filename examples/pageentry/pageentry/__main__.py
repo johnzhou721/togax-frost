@@ -1,5 +1,5 @@
 import toga
-from toga.constants import COLUMN, ROW
+from toga.constants import CENTER, COLUMN, LEFT, RIGHT, ROW
 from togax_frost import page_entry
 
 # Change this to toga to compare the same layouts with stock widgets.
@@ -19,6 +19,29 @@ def article(name):
                     background_color=("#9DE3D7", "#FDD6AF", "#BBD4FC")[index % 3],
                 )
                 for index in range(1, 41)
+            ],
+        ),
+    )
+
+
+def horizontal_scroller():
+    # Align the endpoint labels flush with the edges to expose any clipping.
+    labels = ["Start", *(f"{n:02}" for n in range(1, 15)), "End"]
+    return widgets.ScrollContainer(
+        horizontal=True,
+        vertical=False,
+        content=toga.Box(
+            direction=ROW,
+            children=[
+                toga.Label(
+                    text,
+                    width=180,
+                    font_size=24,
+                    text_align={"Start": LEFT, "End": RIGHT}.get(text, CENTER),
+                    color="#102A43",
+                    background_color=("#9DE3D7", "#FDD6AF", "#BBD4FC")[i % 3],
+                )
+                for i, text in enumerate(labels)
             ],
         ),
     )
@@ -60,6 +83,7 @@ class Demo(toga.App):
     def startup(self):
         self.pages = {
             "Article": lambda: article("Article"),
+            "Horizontal scroller": horizontal_scroller,
             "Two pushes": library,
             "Fixed columns": lambda: columns(scrolling=False),
             "Scrolling columns": lambda: columns(scrolling=True),
