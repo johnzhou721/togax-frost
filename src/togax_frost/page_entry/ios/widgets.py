@@ -43,7 +43,7 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         return self.interface.horizontal
 
     def _relay_sidebar(self, sidebar):
-        return sidebar and self.scroll_vertical and supports_liquid_glass()
+        return sidebar and not self.scroll_horizontal and supports_liquid_glass()
 
     def _prepare_viewport(self, top, bottom, left, right, page):
         # Horizontal scrollers consume the sidebar instead of passing it on.
@@ -67,8 +67,19 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         if not (document.left_is_sidebar or document.right_is_sidebar):
             return super().update_insets()
 
-        # Pack needs the sidebar edges supplied by the scaffold. Only the
-        # vertical axis takes its layout insets from the native scroll view.
+        # A document can move between containers. Read the current sidebar
+        # widths and clear any inset left over from the previous layout.
+        parent = self.container
+        document.left_inset = (
+            parent.left_inset
+            if parent and parent.left_is_sidebar and document.left_is_sidebar
+            else 0
+        )
+        document.right_inset = (
+            parent.right_inset
+            if parent and parent.right_is_sidebar and document.right_is_sidebar
+            else 0
+        )
         insets = self.native.adjustedContentInset
         document.bottom_inset = insets.top + insets.bottom
         self.native.refreshContent()
@@ -82,7 +93,9 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         view = self.native
         insets = view.adjustedContentInset
         width = view.bounds.size.width
-        height = max(self.interface.content.layout.height, container.height)
+        height = container.height
+        if self.scroll_vertical:
+            height = max(self.interface.content.layout.height, height)
         scroll_width = max(0, width - insets.left - insets.right)
         view.contentSize = NSMakeSize(scroll_width, height)
         container.native.frame = CGRectMake(-insets.left, 0, width, height)
