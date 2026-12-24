@@ -17,6 +17,7 @@ class _NavigationEdge:
     def _stop_tracking(self):
         page = self._prev_scaffold_page() if self._prev_scaffold_page else None
         if page is not None:
+            # An empty set of edges releases the previous bindings.
             page.track_scroll_view(self)
 
     def set_window(self, window):
@@ -56,7 +57,7 @@ class _NavigationEdge:
             if self.scroll_vertical:
                 if container.allow_top_blur and y == 0:
                     top = container.top_inset
-                if container.allow_bottom_blur and y + height == container.height:
+                if container.allow_bottom_blur and y + height + 1 >= container.height:
                     bottom = container.bottom_inset
             if (
                 container.allow_left_blur
@@ -69,7 +70,7 @@ class _NavigationEdge:
                 left = container.left_inset
             if (
                 container.allow_right_blur
-                and x + width == container.width
+                and x + width + 1 >= container.width
                 and (
                     self.scroll_horizontal
                     or self._relay_sidebar(container.right_is_sidebar)

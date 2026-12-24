@@ -25,7 +25,6 @@ def _push_page(self, widget, title, on_pop):
 
 @wraps(_notify_resize)
 def _root_layout(self, container):
-    # The root can predate the first PageEntry widget.
     container.scaffold_page = container
     container.allow_top_blur = not self.navigation_bar_hidden
     return _notify_resize(self, container)
@@ -33,7 +32,6 @@ def _root_layout(self, container):
 
 @wraps(_pushed_native_layout)
 def _pushed_layout(self, container):
-    # UIKit can lay out the new page before push() returns.
     container.scaffold_page = container
     container.allow_top_blur = True
     return _pushed_native_layout(self, container)
