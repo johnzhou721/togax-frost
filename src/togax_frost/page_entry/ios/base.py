@@ -5,7 +5,7 @@ from togax_frost.libs.ios import supports_liquid_glass
 
 
 class _NavigationEdge:
-    _tracked_page = None
+    _prev_scaffold_page = None
     _tracked_edges = frozenset()
     scroll_vertical = True
     scroll_horizontal = False
@@ -15,7 +15,7 @@ class _NavigationEdge:
         return self.native
 
     def _stop_tracking(self):
-        page = self._tracked_page() if self._tracked_page else None
+        page = self._prev_scaffold_page() if self._prev_scaffold_page else None
         if page is not None:
             page.track_scroll_view(self)
 
@@ -51,7 +51,7 @@ class _NavigationEdge:
     def set_bounds(self, x, y, width, height):
         container = self.container
         top = bottom = left = right = 0
-        page = None
+        page = container.scaffold_page if container is not None else None
         if container and width > 0 and height > 0 and self._eligible():
             if self.scroll_vertical:
                 if container.allow_top_blur and y == 0:
@@ -77,11 +77,8 @@ class _NavigationEdge:
             ):
                 right = container.right_sidebar_inset or container.right_inset
 
-        if top or bottom or left or right:
-            page = container.blur_page or container
-            container.track_scroll_view(
-                self, top=top, bottom=bottom, left=left, right=right
-            )
+        if page is not None and (top or bottom or left or right):
+            page.track_scroll_view(self, top=top, bottom=bottom, left=left, right=right)
         else:
             self._stop_tracking()
 

@@ -14,14 +14,15 @@ from togax_frost.libs.uikit import (
 
 # Class defaults also cover containers created before the first Frost widget.
 # Owners opt in per instance. A plain scroll document or tab starts a new layout.
-Container.scaffold_tracked = False
+# Only the owning page points to itself. Contexts inherit the page reference.
+Container.scaffold_page = None
+Container.scaffold_tracked = property(lambda self: self.scaffold_page is self)
 Container.allow_top_blur = False
 Container.allow_bottom_blur = False
 Container.allow_left_blur = False
 Container.allow_right_blur = False
 Container.left_is_sidebar = False
 Container.right_is_sidebar = False
-Container.blur_page = None
 # A scroll document stores both horizontal adjustments in right_inset.
 # Keep its actual sidebar coverage separate from those layout deductions.
 Container.left_sidebar_inset = 0
@@ -40,38 +41,36 @@ def track_scroll_view(self, widget, *, top=0, bottom=0, left=0, right=0):
     if view is None:
         return
 
-    page = self.blur_page or self
-    controller = page.controller if page.scaffold_tracked else None
+    controller = self.controller
     edges = set()
-    if controller is not None:
-        if top:
-            edges.add(NSDirectionalRectEdgeTop)
-        if bottom:
-            edges.add(NSDirectionalRectEdgeBottom)
-        if left or right:
-            rtl = (
-                controller.view.effectiveUserInterfaceLayoutDirection
-                == UIUserInterfaceLayoutDirectionRightToLeft
-            )
-            leading, trailing = (right, left) if rtl else (left, right)
-            if leading:
-                edges.add(NSDirectionalRectEdgeLeading)
-            if trailing:
-                edges.add(NSDirectionalRectEdgeTrailing)
+    if top:
+        edges.add(NSDirectionalRectEdgeTop)
+    if bottom:
+        edges.add(NSDirectionalRectEdgeBottom)
+    if left or right:
+        rtl = (
+            controller.view.effectiveUserInterfaceLayoutDirection
+            == UIUserInterfaceLayoutDirectionRightToLeft
+        )
+        leading, trailing = (right, left) if rtl else (left, right)
+        if leading:
+            edges.add(NSDirectionalRectEdgeLeading)
+        if trailing:
+            edges.add(NSDirectionalRectEdgeTrailing)
 
-    previous = widget._tracked_page() if widget._tracked_page else None
+    previous = widget._prev_scaffold_page() if widget._prev_scaffold_page else None
     old_edges = widget._tracked_edges
     if previous is not None:
         old_controller = previous.controller
-        removed = old_edges - edges if previous is page else old_edges
+        removed = old_edges - edges if previous is self else old_edges
         for edge in removed:
             if old_controller.contentScrollViewForEdge(edge) == view:
                 old_controller.setContentScrollView(None, forEdge=edge)
 
-    added = edges - old_edges if previous is page else edges
+    added = edges - old_edges if previous is self else edges
     for edge in added:
         controller.setContentScrollView(view, forEdge=edge)
-    widget._tracked_page = ref(page) if edges else None
+    widget._prev_scaffold_page = ref(self) if edges else None
     widget._tracked_edges = edges
 
 

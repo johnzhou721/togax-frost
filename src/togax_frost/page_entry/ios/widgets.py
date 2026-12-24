@@ -18,25 +18,13 @@ class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
         # Expand the native context, then restore its logical Pack rectangle.
         # Only children reaching the same edges may cancel the insets again.
         context = self.context_container
-        left_sidebar = bool(left and self.container.left_is_sidebar)
-        right_sidebar = bool(right and self.container.right_is_sidebar)
-        if (
-            context.top_inset == top
-            and context.bottom_inset == bottom
-            and context.left_inset == left
-            and context.right_inset == right
-            and context.blur_page is page
-            and context.left_is_sidebar == left_sidebar
-            and context.right_is_sidebar == right_sidebar
-        ):
-            return
         context.allow_top_blur = bool(top)
         context.allow_bottom_blur = bool(bottom)
         context.allow_left_blur = bool(left)
         context.allow_right_blur = bool(right)
-        context.left_is_sidebar = left_sidebar
-        context.right_is_sidebar = right_sidebar
-        context.blur_page = page
+        context.left_is_sidebar = bool(left and self.container.left_is_sidebar)
+        context.right_is_sidebar = bool(right and self.container.right_is_sidebar)
+        context.scaffold_page = page
         context.top_inset, context.bottom_inset = top, bottom
         context.left_inset, context.right_inset = left, right
         self.last_refreshed_size = None
