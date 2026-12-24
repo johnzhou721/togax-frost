@@ -1,11 +1,10 @@
-import asyncio
-
 import toga
 from toga.constants import CENTER, COLUMN, LEFT, RIGHT, ROW
+from togax_frost import page_entry as widgets
 
 
 def article(name):
-    return toga.ScrollContainer(
+    return widgets.ScrollContainer(
         horizontal=False,
         content=toga.Box(
             direction=COLUMN,
@@ -25,7 +24,7 @@ def article(name):
 def horizontal_scroller(**style):
     # Align the endpoint labels flush with the edges to expose any clipping.
     labels = ["Start", *(f"{n:02}" for n in range(1, 15)), "End"]
-    return toga.ScrollContainer(
+    return widgets.ScrollContainer(
         **style,
         horizontal=True,
         vertical=False,
@@ -47,7 +46,7 @@ def horizontal_scroller(**style):
 
 
 def nested_scroller():
-    return toga.ScrollContainer(
+    return widgets.ScrollContainer(
         horizontal=False,
         content=toga.Box(
             direction=COLUMN,
@@ -62,7 +61,7 @@ def columns(*, scrolling):
     row = toga.Box(
         direction=ROW,
         children=[
-            toga.DetailedList(
+            widgets.DetailedList(
                 data=[(name, f"Track {i}") for i in range(1, 51)],
                 **sizing,
             )
@@ -70,13 +69,13 @@ def columns(*, scrolling):
         ],
     )
     if scrolling:
-        return toga.ScrollContainer(horizontal=True, vertical=False, content=row)
+        return widgets.ScrollContainer(horizontal=True, vertical=False, content=row)
     return row
 
 
 def library():
-    return toga.DetailContainer(
-        context=toga.DetailedList(
+    return widgets.DetailContainer(
+        context=widgets.DetailedList(
             data=[(f"Volume {n}", "Read chapters") for n in range(1, 41)]
         ),
         on_show_detail=show_volume,
@@ -88,63 +87,49 @@ def show_volume(widget, selection, **kwargs):
     widget.detail = article(selection.title)
 
 
+def horizontal_demos():
+    return menu(
+        {
+            "Single strip": horizontal_scroller,
+            "Nested strips": nested_scroller,
+        }
+    )
+
+
+def menu(pages, *, collections=1):
+    def open_page(widget, selection, **kwargs):
+        widget.detail_title = selection.title
+        widget.detail = pages[selection.title]()
+
+    return widgets.DetailContainer(
+        context=widgets.DetailedList(
+            data=[
+                (name, f"Collection {n}" if collections > 1 else "")
+                for n in range(1, collections + 1)
+                for name in pages
+            ]
+        ),
+        on_show_detail=open_page,
+    )
+
+
 class Demo(toga.App):
     def startup(self):
-        self.pages = {
-            "Horizontal scroller": horizontal_scroller,
-            "Nested scroller": nested_scroller,
+        pages = {
             "Article": lambda: article("Article"),
+            "Horizontal scrollers": horizontal_demos,
             "Two pushes": library,
             "Fixed columns": lambda: columns(scrolling=False),
             "Scrolling columns": lambda: columns(scrolling=True),
-            "Map": toga.MapView,
-            "Web": lambda: toga.WebView(
+            "Map": widgets.MapView,
+            "Web": lambda: widgets.WebView(
                 content='<meta name="viewport" content="width=device-width">'
                 + "".join(f"<h1>Chapter {i}</h1>" for i in range(1, 61))
             ),
         }
         self.main_window = toga.MainWindow(title="PageEntry")
-        self.root_strip = horizontal_scroller(height=96)
-        menu = toga.DetailContainer(
-            flex=1,
-            context=toga.DetailedList(
-                data=[
-                    (name, f"Collection {n}")
-                    for n in range(1, 9)
-                    for name in self.pages
-                ]
-            ),
-            on_show_detail=self.open_page,
-        )
-        self.main_window.content = toga.Box(
-            direction=COLUMN, children=[self.root_strip, menu]
-        )
+        self.main_window.content = menu(pages, collections=8)
         self.main_window.show()
-
-    async def on_running(self):
-        if toga.platform.current_platform != "iOS":
-            return
-
-        from .insets import device, snapshot
-
-        device.beginGeneratingDeviceOrientationNotifications()
-        try:
-            previous = printed = None
-            while True:
-                await asyncio.sleep(0.25)
-                current = snapshot(self.main_window, self.root_strip)
-                # Wait for two matching samples after a push, rotation or scroll.
-                if current == previous and current != printed:
-                    if current:
-                        print(current, flush=True)
-                    printed = current
-                previous = current
-        finally:
-            device.endGeneratingDeviceOrientationNotifications()
-
-    def open_page(self, widget, selection, **kwargs):
-        widget.detail_title = selection.title
-        widget.detail = self.pages[selection.title]()
 
 
 if __name__ == "__main__":
