@@ -18,9 +18,14 @@ class RenderCanvas(toga.Canvas):
     def as_image(
         self, format: type[ImageT] = toga.Image, size: SizeT | None = None
     ) -> ImageT:
-        """Render at the requested pixel size or use Toga's native export size.
+        """Render the canvas as an image.
 
-        The drawing is scaled without sending an on_resize event.
+        :param format: The output type. Defaults to `toga.Image`. Pillow images and
+            types provided by installed image format plugins are also supported.
+        :param size: The target pixel size, or `None` for the native export size.
+            A sized export scales the drawing without sending an `on_resize` event.
+            Prepare any size-dependent layout before calling this method.
+        :returns: The canvas as an image of the specified type.
         """
         if size is None:
             return super().as_image(format)

@@ -1,10 +1,9 @@
 import toga
 from toga.constants import COLUMN, ROW
-
-from togax_frost import PageEntry
+from togax_frost import page_entry
 
 # Change this to toga to compare the same layouts with stock widgets.
-widgets = PageEntry
+widgets = page_entry
 
 
 def article(name):

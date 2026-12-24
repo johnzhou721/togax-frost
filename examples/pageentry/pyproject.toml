@@ -2,7 +2,7 @@
 project_name = "PageEntry"
 bundle = "org.example"
 version = "0.0.1"
-license = "LicenseRef-Undeclared"
+license = "CC0-1.0"
 url = "https://github.com/johnzhou721/togax-frost"
 authors = [{name = "johnzhou721"}]
 

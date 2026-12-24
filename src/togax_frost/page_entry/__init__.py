@@ -8,13 +8,11 @@ __all__ = ["DetailContainer", "DetailedList", "MapView", "ScrollContainer", "Web
 
 class _PageEntry:
     def _create(self):
-        # Keep the regular widget factory for everything except constructing
-        # this implementation. A subclass can have any name.
         try:
             impl = getattr(get_factory("togax_frost"), self._entry_point)
+            return impl(interface=self)
         except NotImplementedError:
             return super()._create()
-        return impl(interface=self)
 
 
 class ScrollContainer(_PageEntry, toga.ScrollContainer):
@@ -24,7 +22,7 @@ class ScrollContainer(_PageEntry, toga.ScrollContainer):
 
 
 class DetailContainer(_PageEntry, toga.DetailContainer):
-    """Pass the navigation bar inset through to the context layout."""
+    """A detail container that passes its insets to nested context layouts."""
 
     _entry_point = "DetailContainer"
 

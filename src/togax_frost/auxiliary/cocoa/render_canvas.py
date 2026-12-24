@@ -1,6 +1,7 @@
 from ctypes import cdll, util
 
 from rubicon.objc import CGSize, objc_const
+
 from toga_cocoa.libs import (
     NSBitmapImageRep,
     NSImage,
