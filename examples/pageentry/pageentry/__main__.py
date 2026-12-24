@@ -1,13 +1,11 @@
+import asyncio
+
 import toga
 from toga.constants import CENTER, COLUMN, LEFT, RIGHT, ROW
-from togax_frost import page_entry
-
-# Change this to toga to compare the same layouts with stock widgets.
-widgets = page_entry
 
 
 def article(name):
-    return widgets.ScrollContainer(
+    return toga.ScrollContainer(
         horizontal=False,
         content=toga.Box(
             direction=COLUMN,
@@ -24,10 +22,11 @@ def article(name):
     )
 
 
-def horizontal_scroller():
+def horizontal_scroller(**style):
     # Align the endpoint labels flush with the edges to expose any clipping.
     labels = ["Start", *(f"{n:02}" for n in range(1, 15)), "End"]
-    return widgets.ScrollContainer(
+    return toga.ScrollContainer(
+        **style,
         horizontal=True,
         vertical=False,
         content=toga.Box(
@@ -47,13 +46,23 @@ def horizontal_scroller():
     )
 
 
+def nested_scroller():
+    return toga.ScrollContainer(
+        horizontal=False,
+        content=toga.Box(
+            direction=COLUMN,
+            children=[horizontal_scroller(height=120) for _ in range(10)],
+        ),
+    )
+
+
 def columns(*, scrolling):
     # Both examples scroll each list vertically. Only the second row pans.
     sizing = {"width": 270} if scrolling else {"flex": 1}
     row = toga.Box(
         direction=ROW,
         children=[
-            widgets.DetailedList(
+            toga.DetailedList(
                 data=[(name, f"Track {i}") for i in range(1, 51)],
                 **sizing,
             )
@@ -61,13 +70,13 @@ def columns(*, scrolling):
         ],
     )
     if scrolling:
-        return widgets.ScrollContainer(horizontal=True, vertical=False, content=row)
+        return toga.ScrollContainer(horizontal=True, vertical=False, content=row)
     return row
 
 
 def library():
-    return widgets.DetailContainer(
-        context=widgets.DetailedList(
+    return toga.DetailContainer(
+        context=toga.DetailedList(
             data=[(f"Volume {n}", "Read chapters") for n in range(1, 41)]
         ),
         on_show_detail=show_volume,
@@ -82,20 +91,23 @@ def show_volume(widget, selection, **kwargs):
 class Demo(toga.App):
     def startup(self):
         self.pages = {
-            "Article": lambda: article("Article"),
             "Horizontal scroller": horizontal_scroller,
+            "Nested scroller": nested_scroller,
+            "Article": lambda: article("Article"),
             "Two pushes": library,
             "Fixed columns": lambda: columns(scrolling=False),
             "Scrolling columns": lambda: columns(scrolling=True),
-            "Map": widgets.MapView,
-            "Web": lambda: widgets.WebView(
+            "Map": toga.MapView,
+            "Web": lambda: toga.WebView(
                 content='<meta name="viewport" content="width=device-width">'
                 + "".join(f"<h1>Chapter {i}</h1>" for i in range(1, 61))
             ),
         }
         self.main_window = toga.MainWindow(title="PageEntry")
-        self.main_window.content = widgets.DetailContainer(
-            context=widgets.DetailedList(
+        self.root_strip = horizontal_scroller(height=96)
+        menu = toga.DetailContainer(
+            flex=1,
+            context=toga.DetailedList(
                 data=[
                     (name, f"Collection {n}")
                     for n in range(1, 9)
@@ -104,7 +116,27 @@ class Demo(toga.App):
             ),
             on_show_detail=self.open_page,
         )
+        self.main_window.content = toga.Box(
+            direction=COLUMN, children=[self.root_strip, menu]
+        )
         self.main_window.show()
+
+    async def on_running(self):
+        if toga.platform.current_platform != "iOS":
+            return
+
+        from .insets import snapshot
+
+        previous = printed = None
+        while True:
+            await asyncio.sleep(0.25)
+            current = snapshot(self.main_window, self.root_strip)
+            # Wait for two matching samples after a push, rotation or scroll.
+            if current == previous and current != printed:
+                if current:
+                    print(current, flush=True)
+                printed = current
+            previous = current
 
     def open_page(self, widget, selection, **kwargs):
         widget.detail_title = selection.title

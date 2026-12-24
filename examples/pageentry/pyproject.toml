@@ -8,15 +8,21 @@ authors = [{name = "johnzhou721"}]
 
 [tool.briefcase.app.pageentry]
 formal_name = "PageEntry"
-description = "Explore PageEntry on root and pushed iOS screens"
+description = "Inspect native Toga scroll insets on root and pushed iOS screens"
 sources = ["pageentry"]
 requires = [
     "travertino @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=travertino",
     "toga-core @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=core",
-    "../..",
 ]
 
 [tool.briefcase.app.pageentry.iOS]
 requires = [
     "toga-iOS @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=iOS",
+]
+
+[tool.briefcase.app.pageentry.iOS.info]
+UISupportedInterfaceOrientations = [
+    "UIInterfaceOrientationPortrait",
+    "UIInterfaceOrientationLandscapeLeft",
+    "UIInterfaceOrientationLandscapeRight",
 ]
