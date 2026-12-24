@@ -34,8 +34,6 @@ class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
 
 
 class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
-    _sidebar_insets = None
-
     @property
     def scroll_vertical(self):
         return self.interface.vertical
@@ -53,33 +51,31 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             left = right = 0
 
         document = self.document_container
-        if left or right:
-            self._sidebar_insets = left, right
-            document.left_inset, document.right_inset = self._sidebar_insets
-        elif self._sidebar_insets is not None:
-            # When the sidebar disappears or horizontal scrolling is enabled,
-            # restore Toga's convention of deducting both insets on the right.
-            # UIKit already offsets the document origin by the left inset.
-            self._sidebar_insets = None
-            insets = self.native.adjustedContentInset
-            document.left_inset = 0
-            document.right_inset = insets.left + insets.right
-        else:
-            return
-
+        was_relaying = document.left_is_sidebar or document.right_is_sidebar
         document.allow_left_blur = document.left_is_sidebar = bool(left)
         document.allow_right_blur = document.right_is_sidebar = bool(right)
+        if left or right:
+            document.left_inset, document.right_inset = left, right
+        elif was_relaying:
+            # The sidebar disappeared or horizontal scrolling was enabled.
+            # Clear the layout offset before restoring Toga's width deduction.
+            document.left_inset = 0
+            super().update_insets()
+
+    def update_insets(self):
+        document = self.document_container
+        if not (document.left_is_sidebar or document.right_is_sidebar):
+            return super().update_insets()
+
+        # Pack needs the sidebar edges supplied by the scaffold. Only the
+        # vertical axis takes its layout insets from the native scroll view.
+        insets = self.native.adjustedContentInset
+        document.bottom_inset = insets.top + insets.bottom
+        self.native.refreshContent()
 
     def content_refreshed(self, container):
-        if self._sidebar_insets is None:
+        if not (container.left_is_sidebar or container.right_is_sidebar):
             return super().content_refreshed(container)
-
-        # Toga's adjusted-inset callback can overwrite right_inset, even when
-        # only the top inset changes. Pack needs the separate sidebar edges.
-        if (container.left_inset, container.right_inset) != self._sidebar_insets:
-            container.left_inset, container.right_inset = self._sidebar_insets
-            self.interface.content.refresh()
-            return
 
         # The document spans the viewport so nested strips can underlap the
         # sidebar. Only UIKit's own insets affect the native scroll range.
