@@ -78,6 +78,18 @@ class LibrarySplitViewController(ObjCClass("UISplitViewController")):
 class ContentNavigation(Scaffold):
     """Keep Toga's native navigation stack, including DetailContainer pushes."""
 
+    def drop_popped_containers(self):
+        # UIKit can add the primary column to a compact navigation stack.
+        # Its depth no longer tells us which secondary pages are still present.
+        controllers = self.nav_controller.viewControllers
+        while self.pushed_containers:
+            page = self.pushed_containers[-1]
+            if page.controller in controllers:
+                break
+            self.pushed_containers.pop()
+            page.content = None
+            page.on_pop()
+
     def update_insets(self, page):
         # Use the actual safe area. A tiled column may already exclude the sidebar.
         safe = page.native.safeAreaInsets
@@ -155,6 +167,12 @@ class SplitView:
         self.secondary.refresh()
 
     def push(self, widget, title, on_pop):
+        # A repeated selection replaces the visible detail in set_detail()
+        # before Toga asks the scaffold to show it again.
+        self.secondary.drop_popped_containers()
+        page = self.secondary.current_container
+        if page is not self.secondary.container and page.content is widget:
+            return page
         return self.secondary.push(widget, title, on_pop)
 
     def pop(self):
