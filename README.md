@@ -59,7 +59,7 @@ briefcase run iOS
 
 Scroll the first list, open **Two pushes**, select a volume, then swipe back. On iOS 26 and 27 with Liquid Glass, compare **Fixed columns** and **Scrolling columns**. Scroll each list vertically. In the fixed row, each list should fade under the title bar. In the horizontally scrolling row, all lists should stop below it. To compare layouts, change `widgets = page_entry` to `widgets = toga` in [the demo](examples/pageentry/pageentry/__main__.py) and run `briefcase run iOS -u`. Compare first and last rows, scroll range and the position of the list on return. Use the iOS 26 SDK for Liquid Glass.
 
-The [demo](examples/pageentry/) is dedicated to the public domain under [CC0 1.0](examples/pageentry/LICENSE). After updating the package or its entry points, run `briefcase run iOS -u -r` from the example directory.
+Frost and the [demo](examples/pageentry/) share the [MIT license](LICENSE). After updating the package or its entry points, run `briefcase run iOS -u -r` from the example directory.
 
 ## Development
 
