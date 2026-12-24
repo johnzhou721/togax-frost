@@ -17,7 +17,8 @@ class _NavigationEdge:
     def _stop_tracking(self):
         page = self._prev_scaffold_page() if self._prev_scaffold_page else None
         if page is not None:
-            # An empty set of edges releases the previous bindings.
+            # With all insets defaulting to zero, track_scroll_view() clears
+            # only the edges still bound to this view on the previous page.
             page.track_scroll_view(self)
 
     def set_window(self, window):

@@ -57,7 +57,9 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             self._sidebar_insets = left, right
             document.left_inset, document.right_inset = self._sidebar_insets
         elif self._sidebar_insets is not None:
-            # Leaving sidebar layout. Restore Toga's combined width deduction.
+            # When the sidebar disappears or horizontal scrolling is enabled,
+            # restore Toga's convention of deducting both insets on the right.
+            # UIKit already offsets the document origin by the left inset.
             self._sidebar_insets = None
             insets = self.native.adjustedContentInset
             document.left_inset = 0
