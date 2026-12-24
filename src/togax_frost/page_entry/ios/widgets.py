@@ -14,27 +14,6 @@ class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
     scroll_horizontal = True
     _scroll_view = None
 
-    @detailcontainer.DetailContainer.container.setter
-    def container(self, container):
-        # The context is a plain view. Its controller-backed children belong
-        # to the enclosing page, just like children of a Box.
-        context = self.context_container
-        owner = getattr(container, "content_controller", None)
-        if owner is None:
-            owner = getattr(container, "controller", None)
-
-        # The context may already contain a list before the page is known.
-        # Let Toga detach and reattach it using its normal containment hooks.
-        changed = getattr(context, "content_controller", None) is not owner
-        if changed:
-            content = context.content
-            context.content = None
-            context.content_controller = owner
-
-        detailcontainer.DetailContainer.container.fset(self, container)
-        if changed:
-            context.content = content
-
     def _prepare_viewport(self, top, bottom, left, right, page):
         # Expand the native context, then restore its logical Pack rectangle.
         # Only children reaching the same edges may cancel the insets again.
