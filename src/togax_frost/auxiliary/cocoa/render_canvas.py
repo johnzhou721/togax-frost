@@ -1,16 +1,11 @@
-from ctypes import cdll, util
-
-from rubicon.objc import CGSize, objc_const
-
-from toga_cocoa.libs import (
+from toga_cocoa.widgets.canvas import Canvas
+from togax_frost.libs.appkit import (
+    CGSize,
     NSBitmapImageRep,
+    NSCalibratedRGBColorSpace,
     NSImage,
     core_graphics,
 )
-from toga_cocoa.widgets.canvas import Canvas
-
-AppKit = cdll.LoadLibrary(util.find_library("AppKit"))
-NSCalibratedRGBColorSpace = objc_const(AppKit, "NSCalibratedRGBColorSpace")
 
 
 class RenderCanvas(Canvas):
