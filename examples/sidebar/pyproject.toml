@@ -1,0 +1,22 @@
+[tool.briefcase]
+project_name = "Sidebar"
+bundle = "org.example"
+version = "0.0.1"
+license = "MIT"
+url = "https://github.com/johnzhou721/togax-frost"
+authors = [{name = "johnzhou721"}]
+
+[tool.briefcase.app.sidebar]
+formal_name = "Sidebar"
+description = "Explore PageEntry in an adaptive iOS split view"
+sources = ["sidebar"]
+requires = [
+    "travertino @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=travertino",
+    "toga-core @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=core",
+    "../..",
+]
+
+[tool.briefcase.app.sidebar.iOS]
+requires = [
+    "toga-iOS @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=iOS",
+]
