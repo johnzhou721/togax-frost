@@ -41,6 +41,20 @@ def show_study(widget, selection, **kwargs):
     )
 
 
+def swatches(name, **style):
+    return widgets.DetailedList(
+        data=[(f"{name} {i:02}", "Swatch") for i in range(1, 41)],
+        background_color="green",
+        color="white",
+        **style,
+    )
+
+
+def show_swatches(widget, selection, **kwargs):
+    widget.detail_title = selection.title
+    widget.detail = swatches(selection.title)
+
+
 def collection():
     # At the root a vertical scroller relays sidebar coverage to horizontal rows.
     gallery = toga.Box(direction=COLUMN)
@@ -62,6 +76,20 @@ def collection():
                 height=48,
             ),
         )
+        if row == 0:
+            gallery.add(
+                widgets.DetailContainer(
+                    height=180,
+                    context=widgets.DetailedList(
+                        data=[(title, "View swatches") for title, _ in PALETTES],
+                        background_color="green",
+                        color="white",
+                    ),
+                    on_show_detail=show_swatches,
+                )
+            )
+        elif row == 1:
+            gallery.add(swatches(name, height=180))
     return library
 
 
