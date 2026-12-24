@@ -54,8 +54,15 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         document.left_sidebar_inset = left if document.allow_left_blur else 0
         document.right_sidebar_inset = right if document.allow_right_blur else 0
 
+        # Every expanded viewport needs the inset, including the horizontal
+        # scroller that consumes it and stops relaying it to its document.
+        # A nested view can have zero safeAreaInsets under the outer scroll view.
+        self._sidebar_left = left if left and self.container.left_is_sidebar else 0
+        self._sidebar_right = right if right and self.container.right_is_sidebar else 0
         self._update_sidebar_insets()
 
+    _sidebar_left = 0
+    _sidebar_right = 0
     _extra_left = 0
     _extra_right = 0
 
@@ -66,35 +73,35 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         super().content_refreshed(container)
 
     def _update_sidebar_insets(self):
-        document = self.document_container
         if not (
-            document.allow_left_blur
-            or document.allow_right_blur
+            self._sidebar_left
+            or self._sidebar_right
             or self._extra_left
             or self._extra_right
         ):
             return
 
         view = self.native
-        safe = view.safeAreaInsets
         raw = view.contentInset
         adjusted = view.adjustedContentInset
         # Preserve the app's contentInset. UIKit's own contribution is
         # adjustedContentInset minus contentInset on each side.
-        left = max(
-            0, min(safe.left, document.left_sidebar_inset) - (adjusted.left - raw.left)
-        )
-        right = max(
-            0,
-            min(safe.right, document.right_sidebar_inset)
-            - (adjusted.right - raw.right),
-        )
+        left = max(0, self._sidebar_left - (adjusted.left - raw.left))
+        right = max(0, self._sidebar_right - (adjusted.right - raw.right))
         if (left, right) != (self._extra_left, self._extra_right):
+            logical_x = view.contentOffset.x + adjusted.left
             raw.left += left - self._extra_left
             raw.right += right - self._extra_right
             # The setter can trigger a synchronous document refresh.
             self._extra_left, self._extra_right = left, right
             view.contentInset = raw
+
+            # Preserve the logical scroll position when the sidebar opens or closes.
+            offset = view.contentOffset
+            target = logical_x - view.adjustedContentInset.left
+            if offset.x != target:
+                offset.x = target
+                view.contentOffset = offset
 
 
 class DetailedList(_NavigationEdge, detailedlist.DetailedList):
