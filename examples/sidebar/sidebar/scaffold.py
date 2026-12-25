@@ -139,6 +139,8 @@ class SplitView:
     def layout_pages(self):
         for page in [self.secondary.container, *self.secondary.pushed_containers]:
             page.native.setNeedsLayout()
+            # Apply pending constraints during UIKit's column transition.
+            page.native.layoutIfNeeded()
 
     @property
     def title(self):
