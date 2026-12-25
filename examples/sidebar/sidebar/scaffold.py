@@ -1,6 +1,16 @@
 """An example-local Toga scaffold with a fixed primary column."""
 
-from rubicon.objc import NSInteger, ObjCClass, objc_method, objc_property, send_super
+import weakref
+
+from rubicon.objc import (
+    CGSize,
+    NSInteger,
+    ObjCClass,
+    objc_id,
+    objc_method,
+    objc_property,
+    send_super,
+)
 
 import toga
 from toga_iOS.libs import (
@@ -52,6 +62,36 @@ class LibrarySidebar(UITableViewController):
 
 class LibrarySplitViewController(ObjCClass("UISplitViewController")):
     impl = objc_property(object, weak=True)
+
+    @objc_method
+    def viewWillTransitionToSize_withTransitionCoordinator_(
+        self, size: CGSize, coordinator
+    ) -> None:
+        send_super(
+            __class__,
+            self,
+            "viewWillTransitionToSize:withTransitionCoordinator:",
+            size,
+            coordinator,
+            restype=None,
+            argtypes=[CGSize, objc_id],
+        )
+        if self.impl is None:
+            return
+
+        # UIKit owns the sidebar animation. Use its transition geometry rather
+        # than inferring the secondary column's width from the window size.
+        owner = weakref.ref(self.impl)
+
+        def layout_alongside_transition(context: objc_id) -> None:
+            if (impl := owner()) is not None:
+                impl.current_container.native.setNeedsLayout()
+                impl.nav_controller.view.setNeedsLayout()
+                impl.nav_controller.view.layoutIfNeeded()
+
+        coordinator.animateAlongsideTransition(
+            layout_alongside_transition, completion=None
+        )
 
     @objc_method
     def viewDidLayoutSubviews(self) -> None:
