@@ -102,7 +102,8 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
 
 
 class DetailedList(_NavigationEdge, detailedlist.DetailedList):
-    pass
+    # Let row swipe actions extend under the sidebar.
+    scroll_horizontal = True
 
 
 class WebView(_NavigationEdge, webview.WebView):

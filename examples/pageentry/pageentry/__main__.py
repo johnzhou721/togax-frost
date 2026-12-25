@@ -3,6 +3,26 @@ from toga.constants import CENTER, COLUMN, LEFT, RIGHT, ROW
 from togax_frost import page_entry as widgets
 
 
+def star(widget, row, **kwargs):
+    if not row.subtitle.startswith("★ "):
+        row.subtitle = "★ " + row.subtitle
+
+
+def unstar(widget, row, **kwargs):
+    row.subtitle = row.subtitle.removeprefix("★ ")
+
+
+def detailed_list(data, **style):
+    return widgets.DetailedList(
+        data=data,
+        primary_action="Star",
+        on_primary_action=star,
+        secondary_action="Unstar",
+        on_secondary_action=unstar,
+        **style,
+    )
+
+
 def article(name):
     return widgets.ScrollContainer(
         horizontal=False,
@@ -61,7 +81,7 @@ def columns(*, scrolling):
     row = toga.Box(
         direction=ROW,
         children=[
-            widgets.DetailedList(
+            detailed_list(
                 data=[(name, f"Track {i}") for i in range(1, 51)],
                 **sizing,
             )
@@ -75,7 +95,7 @@ def columns(*, scrolling):
 
 def library():
     return widgets.DetailContainer(
-        context=widgets.DetailedList(
+        context=detailed_list(
             data=[(f"Volume {n}", "Read chapters") for n in range(1, 41)]
         ),
         on_show_detail=show_volume,
@@ -102,7 +122,7 @@ def menu(pages, *, collections=1):
         widget.detail = pages[selection.title]()
 
     return widgets.DetailContainer(
-        context=widgets.DetailedList(
+        context=detailed_list(
             data=[
                 (name, f"Collection {n}" if collections > 1 else "")
                 for n in range(1, collections + 1)
