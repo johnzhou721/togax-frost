@@ -13,6 +13,28 @@ PALETTES = (
 )
 
 
+def star(widget, row, **kwargs):
+    if not row.subtitle.startswith("★ "):
+        row.subtitle = "★ " + row.subtitle
+
+
+def unstar(widget, row, **kwargs):
+    row.subtitle = row.subtitle.removeprefix("★ ")
+
+
+def detailed_list(data, **style):
+    return widgets.DetailedList(
+        data=data,
+        primary_action="Star",
+        on_primary_action=star,
+        secondary_action="Unstar",
+        on_secondary_action=unstar,
+        background_color="green",
+        color="white",
+        **style,
+    )
+
+
 def strip(name, colors, row):
     return toga.Box(
         direction=ROW,
@@ -42,10 +64,8 @@ def show_study(widget, selection, **kwargs):
 
 
 def swatches(name, **style):
-    return widgets.DetailedList(
+    return detailed_list(
         data=[(f"{name} {i:02}", "Swatch") for i in range(1, 41)],
-        background_color="green",
-        color="white",
         **style,
     )
 
@@ -80,10 +100,8 @@ def collection():
             gallery.add(
                 widgets.DetailContainer(
                     height=180,
-                    context=widgets.DetailedList(
+                    context=detailed_list(
                         data=[(title, "View swatches") for title, _ in PALETTES],
-                        background_color="green",
-                        color="white",
                     ),
                     on_show_detail=show_swatches,
                 )
