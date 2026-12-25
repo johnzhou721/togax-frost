@@ -1,13 +1,6 @@
 """An example-local Toga scaffold with a fixed primary column."""
 
-from rubicon.objc import (
-    NSInteger,
-    NSObject,
-    ObjCClass,
-    objc_method,
-    objc_property,
-    send_super,
-)
+from rubicon.objc import NSInteger, ObjCClass, objc_method, objc_property, send_super
 
 import toga
 from toga_iOS.libs import (
@@ -17,7 +10,6 @@ from toga_iOS.libs import (
     UITableViewCellStyleDefault,
     UITableViewController,
     UITableViewScrollPositionNone,
-    UIViewController,
 )
 from toga_iOS.scaffolds.base import Scaffold
 
@@ -25,9 +17,7 @@ from toga_iOS.scaffolds.base import Scaffold
 DOUBLE_COLUMN = 1
 PRIMARY = 0
 SECONDARY = 2
-COMPACT = 3
 ONE_BESIDE_SECONDARY = 2
-COMPACT = 3
 
 
 class LibrarySidebar(UITableViewController):
@@ -57,11 +47,8 @@ class LibrarySidebar(UITableViewController):
 
     @objc_method
     def tableView_didSelectRowAtIndexPath_(self, table, path) -> None:
-        split = self.splitViewController
-        if split.isCollapsed():
-            split.impl.open_gallery()
-        else:
-            split.showColumn(SECONDARY)
+        # UIKit pushes the secondary column when the split is collapsed.
+        self.splitViewController.showColumn(SECONDARY)
 
 
 class LibrarySplitViewController(ObjCClass("UISplitViewController")):
@@ -82,46 +69,18 @@ class LibrarySplitViewController(ObjCClass("UISplitViewController")):
         self.impl.layout_pages()
 
     @objc_method
-    def splitViewControllerDidCollapse_(self, split) -> None:
-        self.impl.update_columns()
-
-    @objc_method
-    def splitViewControllerDidExpand_(self, split) -> None:
-        self.impl.update_columns()
-
-
-class SidebarNavigationDelegate(NSObject):
-    impl = objc_property(object, weak=True)
-
-    # Mirror Toga's navigation delegate, keeping the stack on its current
-    # bar throughout a push, pop or cancelled interactive gesture.
-    @objc_method
-    def navigationController_willShowViewController_animated_(
-        self, navigation, controller, animated: bool
-    ) -> None:
-        owner = self.impl
-        if owner and navigation == owner.secondary.nav_controller:
-            owner.navigating = animated
-            owner.secondary.update_navigation_bar(controller)
-
-    @objc_method
-    def navigationController_didShowViewController_animated_(
-        self, navigation, controller, animated: bool
-    ) -> None:
-        owner = self.impl
-        if owner and navigation == owner.secondary.nav_controller:
-            owner.navigating = False
-            owner.secondary.update_navigation_bar(controller)
-            owner.secondary.drop_popped_containers()
-            # Finish UIKit's delegate callback before changing either stack.
-            owner.schedule_handoff()
+    def splitViewController_topColumnForCollapsingToProposedTopColumn_(
+        self, split, proposed: NSInteger
+    ) -> NSInteger:
+        # The only library item is already selected.
+        return SECONDARY
 
 
 class ContentNavigation(Scaffold):
     """Keep Toga's native navigation stack, including DetailContainer pushes."""
 
     def drop_popped_containers(self):
-        # The compact stack has an extra Library screen at its root.
+        # UIKit can add the primary column to a compact navigation stack.
         # Its depth no longer tells us which secondary pages are still present.
         controllers = self.nav_controller.viewControllers
         while self.pushed_containers:
@@ -131,14 +90,6 @@ class ContentNavigation(Scaffold):
             self.pushed_containers.pop()
             page.content = None
             page.on_pop()
-
-    def pop_to_root(self):
-        # The gallery is the logical root even when Library precedes it.
-        if self.container.controller in self.nav_controller.viewControllers:
-            self.nav_controller.popToViewController(
-                self.container.controller, animated=False
-            )
-            self.drop_popped_containers()
 
     def update_insets(self, page):
         # Use the actual safe area. A tiled column may already exclude the sidebar.
@@ -166,72 +117,15 @@ class SplitView:
         )
         self.secondary = ContentNavigation(interface)
         self.secondary.split = split
-        self.expanded = self.secondary.nav_controller
-        self.navigating = False
-        self._handoff_pending = False
-        # An explicit compact column prevents UIKit from pushing the entire
-        # secondary navigation controller onto the primary during collapse.
-        self.placeholder = UIViewController.alloc().init()
-        self.library = LibrarySidebar.alloc().init()
-        self.library.title = "Library"
-        self.compact = UINavigationController.alloc().initWithRootViewController(
-            self.library
-        )
         sidebar = LibrarySidebar.alloc().init()
         sidebar.title = "Library"
         split.impl = self
         split.delegate = split
         split.preferredDisplayMode = ONE_BESIDE_SECONDARY
-        self.navigation_delegate = SidebarNavigationDelegate.alloc().init()
-        self.navigation_delegate.impl = self
-        self.expanded.delegate = self.navigation_delegate
-        split.setViewController(self.compact, forColumn=COMPACT)
-        split.setViewController(sidebar, forColumn=PRIMARY)
-        split.setViewController(self.expanded, forColumn=SECONDARY)
-
-    def open_gallery(self):
-        if (
-            not self.navigating
-            and self.secondary.nav_controller == self.compact
-            and self.compact.topViewController == self.library
-        ):
-            self.compact.pushViewController(
-                self.secondary.container.controller, animated=True
-            )
-
-    def schedule_handoff(self):
-        if self.navigating or self._handoff_pending:
-            return
-        if self.nav_controller.isCollapsed() != (
-            self.secondary.nav_controller == self.compact
-        ):
-            self._handoff_pending = True
-            toga.App.app.loop.call_soon(self.handoff)
-
-    def handoff(self):
-        self._handoff_pending = False
-        # A resize can reverse direction before the navigation animation ends.
-        collapsed = self.nav_controller.isCollapsed()
-        source = self.secondary.nav_controller
-        target = self.compact if collapsed else self.expanded
-        if self.navigating or source == target:
-            return
-
-        # Retain the actual Toga pages and scroll positions. Release their
-        # navigation items from the old bar before attaching them to the new
-        # one. A handoff must never trigger DetailContainer's pop cleanup.
-        pages = [self.secondary.container, *self.secondary.pushed_containers]
-        controllers = [page.controller for page in pages]
-        source.delegate = None
-        source.setViewControllers(
-            [self.placeholder] if collapsed else [self.library], animated=False
-        )
-        self.secondary.nav_controller = target
-        if collapsed:
-            controllers.insert(0, self.library)
-        target.setViewControllers(controllers, animated=False)
-        target.delegate = self.navigation_delegate
-        self.layout_pages()
+        # Give each column its own stack and let UIKit manage compact navigation.
+        primary = UINavigationController.alloc().initWithRootViewController(sidebar)
+        split.setViewController(primary, forColumn=PRIMARY)
+        split.setViewController(self.secondary.nav_controller, forColumn=SECONDARY)
 
     def update_columns(self):
         # A change of display mode can leave the content size unchanged.
@@ -243,7 +137,6 @@ class SplitView:
         )
         if self._column_state != state:
             self._column_state = state
-            self.schedule_handoff()
             self.layout_pages()
 
     def layout_pages(self):
