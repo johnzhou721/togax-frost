@@ -15,7 +15,7 @@ The split view has one selected library item. Its secondary column hosts Toga’
 2. Tap **Open Coast study**. Pan the grid in both directions and toggle the sidebar. The first swatch should remain reachable. Swipe back to the same gallery position.
 3. Narrow the window while a study is open. UIKit should collapse the columns into navigation, with no reserved sidebar gap. Go back to **Library**, select **Color studies**, then widen the window again.
 4. On iPhone or iOS 18, check that navigation still works and the sideways scroll range excludes any extra sidebar space.
-5. Compare the green lists below the Coast and Orchard buttons with the sidebar open and closed. The first is a DetailContainer context. Tap a palette to open its 40 swatches, then go back. The second is a standalone list. Scroll it to Orchard 40 and check that the labels stay clear of the sidebar.
-6. Swipe a green row to reveal **Star** on the trailing edge. Tap it, then use **Unstar** on the leading edge. Repeat with the sidebar open and check that row labels remain readable at rest.
+5. Compare the lists below the Coast and Orchard buttons with the sidebar open and closed. The first is a DetailContainer context. Tap a palette to open its 40 swatches, then go back. The second is a standalone list. Scroll it to Orchard 40 and check that the labels stay clear of the sidebar.
+6. Swipe a list row to reveal **Star** on the trailing edge. Tap it, then use **Unstar** on the leading edge. Repeat with the sidebar open and check that row labels remain readable at rest.
 
 The patch uses the secondary page’s actual safe area. If UIKit places the views side by side with no overlap, the page keeps its normal width. In a right-to-left layout the sidebar follows the leading edge.

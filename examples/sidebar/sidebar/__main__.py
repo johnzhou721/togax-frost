@@ -29,8 +29,6 @@ def detailed_list(data, **style):
         on_primary_action=star,
         secondary_action="Unstar",
         on_secondary_action=unstar,
-        background_color="green",
-        color="white",
         **style,
     )
 
