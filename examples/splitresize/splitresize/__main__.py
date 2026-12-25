@@ -1,5 +1,6 @@
 """UIKit split-view resize reproduction. Briefcase calls UIApplicationMain."""
 
+from ctypes import c_bool
 from time import sleep
 
 from rubicon.objc import (
@@ -39,9 +40,20 @@ class ResizeLibrary(UITableViewController):
     @objc_method
     def viewDidLoad(self) -> None:
         send_super(__class__, self, "viewDidLoad")
-        self.clearsSelectionOnViewWillAppear = False
         path = ObjCClass("NSIndexPath").indexPathForRow_inSection_(0, 0)
         self.tableView.selectRowAtIndexPath_animated_scrollPosition_(path, False, 0)
+
+    @objc_method
+    def viewWillAppear_(self, animated: bool) -> None:
+        self.clearsSelectionOnViewWillAppear = self.splitViewController.isCollapsed()
+        send_super(
+            __class__,
+            self,
+            "viewWillAppear:",
+            animated,
+            restype=None,
+            argtypes=[c_bool],
+        )
 
     @objc_method
     def tableView_numberOfRowsInSection_(self, table, section: NSInteger) -> NSInteger:
