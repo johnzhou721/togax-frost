@@ -56,7 +56,7 @@ class ResizeLibrary(UITableViewController):
         self.splitViewController.showColumn(SECONDARY)
 
 
-MODES = ("Open Dusk", "Open Dusk with 384 labels", "Open Dusk with a 1 s stall")
+MODES = ("Open Dusk", "Open Dusk with 1536 labels", "Open Dusk with a 1 s stall")
 
 
 class ResizeGallery(UITableViewController):
@@ -86,8 +86,8 @@ class ResizeGallery(UITableViewController):
 def add_grid(view):
     label_class = ObjCClass("UILabel")
     constraints = []
-    for row in range(24):
-        for column in range(16):
+    for row in range(48):
+        for column in range(32):
             label = label_class.alloc().init()
             label.translatesAutoresizingMaskIntoConstraints = False
             label.text = f"{row + 1}.{column + 1}"
