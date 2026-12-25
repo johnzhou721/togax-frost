@@ -1,36 +1,124 @@
 [build-system]
-requires = [
-    "setuptools==82.0.0",
-    "setuptools_scm==9.2.2",
-    "setuptools_dynamic_dependencies==1.0.0",
-]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "togax-frost"
 version = "0.0.1"
+description = "Optional Toga widgets and native navigation effects"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["toga-core>=0.5.1.dev0"]
 
-# New Widgets
-# [project.entry-points."togax_frost.backend.toga_android"]
-# RenderCanvas = "togax_frost.android.render_canvas:RenderCanvas"
+[project.entry-points."togax_frost.backend.toga_iOS"]
+ScrollContainer = "togax_frost.page_entry.ios:ScrollContainer"
+DetailContainer = "togax_frost.page_entry.ios:DetailContainer"
+DetailedList = "togax_frost.page_entry.ios:DetailedList"
+MapView = "togax_frost.page_entry.ios:MapView"
+WebView = "togax_frost.page_entry.ios:WebView"
 
 [project.entry-points."togax_frost.backend.toga_cocoa"]
-RenderCanvas = "togax_frost.cocoa.render_canvas:RenderCanvas"
+RenderCanvas = "togax_frost.auxiliary.cocoa.render_canvas:RenderCanvas"
 
 [project.entry-points."togax_frost.backend.toga_gtk"]
-RenderCanvas = "togax_frost.gtk.render_canvas:RenderCanvas"
-
-# [project.entry-points."togax_frost.backend.toga_iOS"]
-# RenderCanvas = "togax_frost.iOS.render_canvas:RenderCanvas"
+RenderCanvas = "togax_frost.auxiliary.gtk.render_canvas:RenderCanvas"
 
 [project.entry-points."togax_frost.backend.toga_qt"]
-RenderCanvas = "togax_frost.qt.render_canvas:RenderCanvas"
-
-# [project.entry-points."togax_frost.backend.toga_textual"]
-# RenderCanvas = "togax_frost.textual.render_canvas:RenderCanvas"
-
-# [project.entry-points."togax_frost.backend.toga_web"]
-# RenderCanvas = "togax_frost.web.render_canvas:RenderCanvas"
+RenderCanvas = "togax_frost.auxiliary.qt.render_canvas:RenderCanvas"
 
 [project.entry-points."togax_frost.backend.toga_winforms"]
-RenderCanvas = "togax_frost.winforms.render_canvas:RenderCanvas"
+RenderCanvas = "togax_frost.auxiliary.winforms.render_canvas:RenderCanvas"
+
+[tool.codespell]
+skip = ".git,*.pdf,*.svg"
+# the way to make case sensitive skips of words etc
+ignore-regex = "\bNd\b"
+ignore-words-list = "MapPin"
+
+[tool.ruff]
+exclude = [
+    ".template",  # Ruff fails to run at all if allowed to lint the cookiecutter syntax
+    "core/src/toga/__init__.pyi"
+]
+
+[tool.ruff.lint]
+# In addition to the default rules, these additional rules will be used:
+extend-select = [
+    "E",      # pycodestyle
+    "W",      # pycodestyle
+    "F",      # pyflakes
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "ASYNC",  # flake8-async
+    "C4",     # flake8-comprehensions
+    "I",      # isort
+    # The SIM rules are *very* opinionated, and don't necessarily make for better code.
+    # They may be worth occasionally turning on just to see if something could actually
+    # use improvement.
+    # "SIM",    # flake8-simplify
+]
+# Ignores needed to pass the Ruff 0.16 update.
+ignore = [
+    "BLE001",
+    "DTZ001",
+    "DTZ005",
+    "DTZ006",
+    "DTZ011",
+    "DTZ012",
+    "RUF009",
+    # The SIM rules are *very* opinionated, and don't necessarily make for better code.
+    "SIM102",  # collapsible-if makes code (and testing paths) harder to verify.
+]
+
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+known-third-party = [
+    "android",  # isort defaults to making this first-party because it can't be imported.
+    "textual",  # We don't ever import textual, so Ruff doesn't know about it.
+    "travertino",  # In this repo, but still a separate package
+]
+known-first-party = [
+    "testbed",
+    "toga",
+    "toga_android",
+    "toga_cocoa",
+    "toga_dummy",
+    "toga_gtk",
+    "toga_iOS",
+    "toga_textual",
+    "toga_web",
+    "toga_winforms",
+]
+
+[tool.rumdl]
+flavor = "mkdocs"
+include = ["**/*.md"]
+exclude = ["changes/template.md", "comment.md", "CODE_OF_CONDUCT.md", "docs/en/SUMMARY.md"]
+respect-gitignore = true
+force-exclude = true
+
+# Disable rules:
+# MD014: Forces commands in codeblocks to show output
+# MD042: Empty link - buggy, still flagging on valid MkDocs formatting
+# MD052: Reference link not found - buggy, flagging on valis MkDocs links
+disable = ["MD014", "MD042", "MD052"]
+
+[tool.rumdl.MD007]
+indent = 4
+
+[tool.rumdl.MD013]  # Line length
+line_length = 999999  # Force reflow to paragraph content to remove linebreaks
+reflow = true
+reflow_mode = "normalize"
+
+[tool.rumdl.MD026]  # Remove punctuation at the end of headings
+punctuation = ",;:"
+
+[tool.rumdl.MD033]  # No inline HTML
+allowed_elements = ["nospell",]  # pyspelling inline disable tag
+
+[tool.rumdl.MD046]
+style = "fenced"

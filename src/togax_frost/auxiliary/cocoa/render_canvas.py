@@ -1,18 +1,18 @@
-from travertino.size import at_least
-
-from ctypes import cdll, util
-from toga_cocoa.colors import native_color
-from toga_cocoa.libs import NSTextAlignment, NSTextField, NSBitmapImageRep, core_graphics, NSImage
 from toga_cocoa.widgets.canvas import Canvas
-
-from rubicon.objc import ObjCClass, objc_const, CGSize
-
-AppKit = cdll.LoadLibrary(util.find_library("AppKit"))
-NSCalibratedRGBColorSpace = objc_const(AppKit, "NSCalibratedRGBColorSpace")
+from togax_frost.libs.appkit import (
+    CGSize,
+    NSBitmapImageRep,
+    NSCalibratedRGBColorSpace,
+    NSImage,
+    core_graphics,
+)
 
 
 class RenderCanvas(Canvas):
-    def get_image_data(self, size):
+    def get_image_data(self, size=None):
+        if size is None:
+            return super().get_image_data()
+
         bitmap = NSBitmapImageRep.alloc().initWithBitmapDataPlanes(
             None,
             pixelsWide=int(size.width),

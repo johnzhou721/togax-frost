@@ -1,12 +1,17 @@
-from toga_gtk.widgets.canvas import Canvas
-from toga_gtk.libs import cairo
 from io import BytesIO
+
+from toga_gtk.libs import cairo
+from toga_gtk.widgets.canvas import Canvas
 
 
 class RenderCanvas(Canvas):
     def reset_transform(self, *args, **kwargs):
         raise NotImplementedError("Not impl'd for GTK using togax-frost")
-    def get_image_data(self, size):
+
+    def get_image_data(self, size=None):
+        if size is None:
+            return super().get_image_data()
+
         width, height = self._size()
 
         surface = cairo.ImageSurface(
