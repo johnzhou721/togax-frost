@@ -1,0 +1,16 @@
+[tool.briefcase]
+project_name = "splitresize"
+bundle = "org.example"
+version = "0.0.1"
+license = "MIT"
+url = "https://github.com/johnzhou721/togax-frost"
+authors = [{name = "johnzhou721"}]
+
+[tool.briefcase.app.splitresize]
+formal_name = "Split Resize"
+description = "Resize a UIKit split view during a navigation transition"
+sources = ["splitresize"]
+
+[tool.briefcase.app.splitresize.iOS]
+requires = ["rubicon-objc >= 0.6.0, < 0.7"]
+info.UIRequiresFullScreen = false
