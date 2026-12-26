@@ -2,16 +2,18 @@
 
 from rubicon.objc import NSInteger, ObjCClass, objc_method, objc_property, send_super
 
-import toga
+from toga.scaffolds.base import BaseScaffold
+from toga_iOS.container import ControlledContainer
 from toga_iOS.libs import (
     NSIndexPath,
+    UIColor,
     UINavigationController,
     UITableViewCell,
     UITableViewCellStyleDefault,
     UITableViewController,
     UITableViewScrollPositionNone,
 )
-from toga_iOS.scaffolds.base import Scaffold
+from toga_iOS.scaffolds.base import TogaNavigationController
 
 # UISplitViewControllerStyle, UISplitViewControllerColumn and display mode.
 DOUBLE_COLUMN = 1
@@ -76,36 +78,6 @@ class LibrarySplitViewController(ObjCClass("UISplitViewController")):
         return SECONDARY
 
 
-class ContentNavigation(Scaffold):
-    """Keep Toga's native navigation stack, including DetailContainer pushes."""
-
-    def drop_popped_containers(self):
-        # UIKit can add the primary column to a compact navigation stack.
-        # Its depth no longer tells us which secondary pages are still present.
-        controllers = self.nav_controller.viewControllers
-        while self.pushed_containers:
-            page = self.pushed_containers[-1]
-            if page.controller in controllers:
-                break
-            self.pushed_containers.pop()
-            page.content = None
-            page.on_pop()
-
-    def update_insets(self, page):
-        # Use the actual safe area. A tiled column may already exclude the sidebar.
-        safe = page.native.safeAreaInsets
-        page.left_inset = safe.left
-        page.right_inset = safe.right
-
-    def on_native_layout(self, container):
-        self.update_insets(container)
-        super().on_native_layout(container)
-
-    def pushed_native_layout(self, container):
-        self.update_insets(container)
-        super().pushed_native_layout(container)
-
-
 class SplitView:
     def __init__(self, interface):
         self.interface = interface
@@ -115,8 +87,14 @@ class SplitView:
         split = self.nav_controller = LibrarySplitViewController.alloc().initWithStyle(
             DOUBLE_COLUMN
         )
-        self.secondary = ContentNavigation(interface)
-        self.secondary.split = split
+        self._navigation_bar_hidden = False
+        self.pushed_containers = []
+        self.container = self.create_page()
+        self.secondary = TogaNavigationController.alloc().initWithRootViewController(
+            self.container.controller
+        )
+        self.secondary.impl = self
+        self.secondary.delegate = self.secondary
         sidebar = LibrarySidebar.alloc().init()
         sidebar.title = "Library"
         split.impl = self
@@ -125,7 +103,7 @@ class SplitView:
         # Give each column its own stack and let UIKit manage compact navigation.
         primary = UINavigationController.alloc().initWithRootViewController(sidebar)
         split.setViewController(primary, forColumn=PRIMARY)
-        split.setViewController(self.secondary.nav_controller, forColumn=SECONDARY)
+        split.setViewController(self.secondary, forColumn=SECONDARY)
 
     def update_columns(self):
         # A change of display mode can leave the content size unchanged.
@@ -140,53 +118,149 @@ class SplitView:
             self.layout_pages()
 
     def layout_pages(self):
-        for page in [self.secondary.container, *self.secondary.pushed_containers]:
+        for page in [self.container, *self.pushed_containers]:
             page.native.setNeedsLayout()
+
+    def create_page(self):
+        page = ControlledContainer(
+            on_refresh=self.content_refreshed, on_native_layout=self.on_native_layout
+        )
+        page.last_refreshed_size = None
+        return page
+
+    def content_refreshed(self, page):
+        if page is self.container and page.content is not None:
+            layout = page.content.interface.layout
+            if 0 < page.width < layout.min_width or 0 < page.height < layout.min_height:
+                print(f"Sidebar content exceeds size {(page.width, page.height)}")
+
+    def update_insets(self, page):
+        # The PageEntry adapter supplies the page's navigation insets.
+        pass
+
+    def on_native_layout(self, page):
+        self.update_insets(page)
+        size = (page.width, page.height)
+        if page.content is None or size == page.last_refreshed_size:
+            return
+        page.last_refreshed_size = size
+        if page is self.container and self.interface.window:
+            self.interface.window.on_resize()
+        page.content.interface.refresh()
 
     @property
     def title(self):
-        return self.secondary.title
+        return self.container.controller.title
 
     @title.setter
     def title(self, value):
-        self.secondary.title = value
+        self.container.controller.title = value
 
     @property
     def navigation_bar_hidden(self):
-        return self.secondary.navigation_bar_hidden
+        return self._navigation_bar_hidden
 
     @navigation_bar_hidden.setter
     def navigation_bar_hidden(self, value):
-        self.secondary.navigation_bar_hidden = value
+        self._navigation_bar_hidden = value
+        self.update_navigation_bar(self.current_container.controller)
+
+    def update_navigation_bar(self, controller):
+        self.secondary.setNavigationBarHidden(
+            self.navigation_bar_hidden and controller == self.container.controller,
+            animated=True,
+        )
 
     @property
     def current_container(self):
-        return self.secondary.current_container
+        return self.pushed_containers[-1] if self.pushed_containers else self.container
 
     def set_content(self, widget):
-        self.secondary.set_content(widget)
+        self.pop_to_root()
+        self.container.content = widget
 
     def refresh(self):
-        self.secondary.refresh()
+        if self.container.content is not None:
+            self.container.content.interface.refresh()
 
     def push(self, widget, title, on_pop):
-        # A repeated selection replaces the visible detail in set_detail()
-        # before Toga asks the scaffold to show it again.
-        self.secondary.drop_popped_containers()
-        page = self.secondary.current_container
-        if page is not self.secondary.container and page.content is widget:
+        self.drop_popped_containers()
+        page = self.current_container
+        if page is not self.container and page.content is widget:
             return page
-        return self.secondary.push(widget, title, on_pop)
+        page = self.create_page()
+        page.native.backgroundColor = UIColor.systemBackgroundColor()
+        page.on_pop = on_pop
+        page.controller.title = title
+        page.content = widget
+        self.pushed_containers.append(page)
+        self.secondary.pushViewController(page.controller, animated=True)
+        return page
 
     def pop(self):
-        self.secondary.pop()
+        self.secondary.popViewControllerAnimated(True)
 
     def pop_to_root(self):
-        self.secondary.pop_to_root()
+        self.secondary.popToRootViewControllerAnimated(False)
+        self.drop_popped_containers()
+
+    def drop_popped_containers(self):
+        # UIKit can add the primary column to a compact navigation stack.
+        # Its depth no longer tells us which secondary pages are still present.
+        controllers = self.secondary.viewControllers
+        while self.pushed_containers:
+            page = self.pushed_containers[-1]
+            if page.controller in controllers:
+                break
+            self.pushed_containers.pop()
+            page.content = None
+            page.on_pop()
 
 
-class SplitScaffold(toga.Scaffold):
-    """Display the scaffold's content in the navigable secondary column."""
+class SplitScaffold(BaseScaffold):
+    """Display content in the navigable secondary column."""
+
+    def __init__(self, content=None):
+        self._content = None
+        super().__init__()
+        self.content = content
 
     def _create(self):
         return SplitView(self)
+
+    @property
+    def content(self):
+        return self._content
+
+    @content.setter
+    def content(self, value):
+        if value is self._content:
+            return
+        if value is not None:
+            if value.parent is not None:
+                value.parent.remove(value)
+            if value.scaffold is not None:
+                value.scaffold.content = None
+        if self._content is not None:
+            self._content.window = None
+            self._content.app = None
+            self._content.scaffold = None
+        self._content = value
+        if value is not None:
+            value.scaffold = self
+            value.window = self.window
+            value.app = self.app
+        self._impl.set_content(value._impl if value is not None else None)
+        self.refresh()
+
+    @BaseScaffold.window.setter
+    def window(self, value):
+        BaseScaffold.window.fset(self, value)
+        if self.content is not None:
+            self.content.window = value
+
+    @BaseScaffold.app.setter
+    def app(self, value):
+        BaseScaffold.app.fset(self, value)
+        if self.content is not None:
+            self.content.app = value
