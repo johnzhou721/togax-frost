@@ -1,9 +1,7 @@
-from rubicon.objc import CGRectMake, NSMakeSize, objc_method, objc_property, send_super
+from rubicon.objc import CGRectMake, NSMakeSize
 
-from toga_iOS.libs import UIView
 from toga_iOS.widgets import (
     detailcontainer,
-    detailedlist,
     mapview,
     scrollcontainer,
     webview,
@@ -100,32 +98,6 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         scroll_width = max(0, width - insets.left - insets.right)
         view.contentSize = NSMakeSize(scroll_width, height)
         container.native.frame = CGRectMake(-insets.left, 0, width, height)
-
-
-class FrostListBackground(UIView):
-    impl = objc_property(object, weak=True)
-
-    @objc_method
-    def safeAreaInsetsDidChange(self) -> None:
-        send_super(__class__, self, "safeAreaInsetsDidChange")
-        # An exposed row action can stay pinned to the old safe area.
-        impl = self.impl
-        if impl is not None and impl.native.isEditing():
-            impl.native.setEditing(False, animated=False)
-
-
-class DetailedList(_NavigationEdge, detailedlist.DetailedList):
-    # Let row swipe actions extend under the sidebar.
-    scroll_horizontal = True
-
-    def create(self):
-        super().create()
-        # UIKit keeps the background fixed to the table's bounds while rows
-        # scroll, so it receives inset changes even without a Pack layout.
-        background = FrostListBackground.alloc().init()
-        background.impl = self
-        background.userInteractionEnabled = False
-        self.native.backgroundView = background
 
 
 class WebView(_NavigationEdge, webview.WebView):
