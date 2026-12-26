@@ -137,7 +137,11 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         view.contentSize = NSMakeSize(
             scroll_width, max(0, height + container.top_inset)
         )
-        container.native.frame = CGRectMake(-insets.left, 0, width, height)
+        # Setting contentSize can change the adjusted inset synchronously
+        # when the view briefly becomes horizontally scrollable during resize.
+        container.native.frame = CGRectMake(
+            -view.adjustedContentInset.left, 0, width, height
+        )
 
 
 class WebView(_NavigationEdge, webview.WebView):
