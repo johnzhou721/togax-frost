@@ -27,7 +27,7 @@ You can also use `from togax_frost.page_entry import ScrollContainer`. The top-l
 | --- | --- |
 | `page_entry.ScrollContainer` | Extends a vertical viewport beneath the bar. The document uses Toga's inset-aware positioning. |
 | `page_entry.DetailContainer` | Passes the navigation inset through the context and preserves its logical layout height. |
-| `page_entry.DetailedList` | Lets rows scroll under the bar, including in a detail context. |
+| `page_entry.DetailedList` | Lets rows scroll under the bar, including in a detail context. An open swipe action closes when the list's safe area changes. |
 | `page_entry.WebView` | Uses the web view's own scroll view for navigation tracking. |
 | `page_entry.MapView` | Extends under the title bar only with Liquid Glass. Uses the stock Toga map on iOS 18 and earlier and in compatibility mode. |
 
