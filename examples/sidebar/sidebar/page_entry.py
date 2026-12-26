@@ -35,6 +35,9 @@ def update_insets(self, page):
     # The standard PageEntry scaffold hooks supply scaffold_page and top blur.
     # Only the covered part of the secondary view belongs under the sidebar.
     visible = sidebar_visible(self.split, page.native.traitCollection)
+    if not visible:
+        # UIKit handles display cutouts via the scroll view's adjusted insets.
+        page.left_inset = page.right_inset = 0
     rtl = (
         self.split.view.effectiveUserInterfaceLayoutDirection
         == UIUserInterfaceLayoutDirectionRightToLeft
