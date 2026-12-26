@@ -98,7 +98,11 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             height = max(self.interface.content.layout.height, height)
         scroll_width = max(0, width - insets.left - insets.right)
         view.contentSize = NSMakeSize(scroll_width, height)
-        container.native.frame = CGRectMake(-insets.left, 0, width, height)
+        # Setting contentSize can change the adjusted inset synchronously
+        # when the view briefly becomes horizontally scrollable during resize.
+        container.native.frame = CGRectMake(
+            -view.adjustedContentInset.left, 0, width, height
+        )
 
 
 class DetailedList(_NavigationEdge, detailedlist.DetailedList):
