@@ -45,6 +45,8 @@ class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
 
 
 class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
+    _track_bleeding_scroll = True
+
     @property
     def scroll_vertical(self):
         return self.interface.vertical
@@ -120,9 +122,8 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             if self.scroll_horizontal:
                 width = max(width, self.interface.content.layout.width)
             height = max(container.height, self.interface.content.layout.height)
-            self.native.contentSize = NSMakeSize(
-                width, max(0, height + container.top_inset)
-            )
+            height = max(0, height + container.top_inset)
+            self.native.contentSize = NSMakeSize(width, height)
             container.native.frame = CGRectMake(0, 0, width, height)
             return
 
@@ -135,9 +136,8 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         if self.scroll_vertical:
             height = max(self.interface.content.layout.height, height)
         scroll_width = max(0, width - insets.left - insets.right)
-        view.contentSize = NSMakeSize(
-            scroll_width, max(0, height + container.top_inset)
-        )
+        height = max(0, height + container.top_inset)
+        view.contentSize = NSMakeSize(scroll_width, height)
         # Setting contentSize can change the adjusted inset synchronously
         # when the view briefly becomes horizontally scrollable during resize.
         container.native.frame = CGRectMake(

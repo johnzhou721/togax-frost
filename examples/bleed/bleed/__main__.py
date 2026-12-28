@@ -18,6 +18,13 @@ def bands(scroll):
             )
         )
     if scroll:
+
+        def confirm(widget, **kwargs):
+            widget.text = (
+                "Tapped" if widget.text == "Tap at bottom" else "Tap at bottom"
+            )
+
+        content.add(toga.Button("Tap at bottom", on_press=confirm, height=52))
         return page_entry.ScrollContainer(content=content, horizontal=False, flex=1)
     content.style.flex = 1
     return content
