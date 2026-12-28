@@ -1,10 +1,8 @@
 """Top bleed for the standard iOS navigation stack.
 
-Toga caches (width, height) in last_refreshed_size. Only a pushed page with
-bleed enabled adds a third value, original_top_inset. Its layout starts at
-zero, so a change in bar height can leave both dimensions unchanged while
-the scroll document still needs a new offset. The cache is compared as a
-whole. Non-bleeding pages use Toga's two-value cache.
+Toga caches (width, height) in last_refreshed_size. Bleeding pages also cache
+original_top_inset because the bar can change height without changing the
+viewport size. The root and pushed pages use the same rule.
 """
 
 from toga_iOS.scaffolds.base import Scaffold as TogaScaffold
@@ -18,11 +16,11 @@ class Scaffold(TogaScaffold):
             page.native.setNeedsLayout()
 
     def notify_resize(self, container):
-        if apply_bleed(
-            container, self.interface.bleed_top, hidden_root=self.navigation_bar_hidden
-        ):
-            self.last_refreshed_size = None
-        super().notify_resize(container)
+        size = apply_bleed(self, container)
+        if size != self.last_refreshed_size:
+            self.last_refreshed_size = size
+            self.window.interface.on_resize()
+            self.refresh()
 
     def push_detail(self, detail):
         page = super().push(
@@ -38,13 +36,7 @@ class Scaffold(TogaScaffold):
     def pushed_native_layout(self, container):
         bar = self.nav_controller.navigationBar.frame
         container.top_inset = bar.origin.y + bar.size.height
-        if apply_bleed(container, self.interface.bleed_top):
-            container.last_refreshed_size = None
-        if not container.bleed_top:
-            return super().pushed_native_layout(container)
-
-        container.scaffold_page = container
-        size = (container.width, container.height, container.original_top_inset)
+        size = apply_bleed(self, container)
         if size != container.last_refreshed_size:
             container.last_refreshed_size = size
             container.content.interface.refresh()

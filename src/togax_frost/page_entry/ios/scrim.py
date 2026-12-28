@@ -1,4 +1,5 @@
-"""A fixed legacy navigation backdrop. Only its mask responds to scrolling."""
+"""A navigation backdrop proto-widget that can track a scrollview, resize, and fade
+along with it"""
 
 from ctypes import c_bool, cast
 from functools import cache
@@ -103,6 +104,7 @@ class NavigationScrim:
         self.opacity = None
 
     def resize(self, width, height):
+        """Create a new mask and update apperance on resize"""
         if (self.view.bounds.size.width, self.view.bounds.size.height) == (
             width,
             height,
@@ -118,6 +120,7 @@ class NavigationScrim:
         self.update_fade()
 
     def track(self, view):
+        """Delegate swizzling for a scroll view to make it track"""
         if view == self.scroll_view:
             return
         if self.scroll_view is not None and self.scroll_view.delegate == self.delegate:
@@ -130,6 +133,9 @@ class NavigationScrim:
         self.update_fade()
 
     def update_fade(self):
+        """Update the fade appearance when you scroll"""
+        # Some magic with the amount of scrolling to compute the desired transparency of
+        # the top bar.
         view = self.scroll_view
         distance = (
             0 if view is None else view.contentOffset.y + view.adjustedContentInset.top

@@ -55,6 +55,32 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
     def scroll_horizontal(self):
         return self.interface.horizontal
 
+    def set_bounds(self, x, y, width, height):
+        # Legacy embedded scrollers start below the bar. Move only their
+        # top edge so the last row stays above any controls below the view.
+        container = self.container
+        if container and container.bleed_top and self.scroll_vertical:
+            page = container.scaffold_page
+            if (
+                page
+                and page.top_scrim
+                and not self._fills_page(page, x, y, width, height)
+            ):
+                bottom = y + height
+                y = min(bottom, max(y, page.original_top_inset))
+                height = bottom - y
+        super().set_bounds(x, y, width, height)
+
+    def _fills_page(self, page, x, y, width, height):
+        # Only the single-child path covering the page can drive the scrim.
+        return (
+            x == 0
+            and y == 0
+            and width + 1 >= page.width
+            and height + 1 >= page.height
+            and self._eligible()
+        )
+
     def _relay_sidebar(self, sidebar):
         return sidebar and not self.scroll_horizontal and supports_liquid_glass()
 
@@ -77,6 +103,8 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             super().update_insets()
 
     def _update_document_top(self):
+        """if there's a bleed top then apply it to the document
+        is all what this is saying"""
         # UIKit still shifts the resting offset by the adjusted top. Cancel
         # that shift in Pack only, once, at the first vertical viewport.
         document = self.document_container
