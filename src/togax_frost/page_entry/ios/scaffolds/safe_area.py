@@ -1,35 +1,25 @@
-"""Combine measured page edges with UIKit's safe area."""
-
-EDGES = ("top", "bottom", "left", "right")
+"""Combine freshly measured page edges with UIKit's safe area."""
 
 
-def restore_edges(page):
-    """Undo only the safe-area overlay before the next native measurement.
-
-    Toga remeasures the top on every pass, but can leave other edges untouched.
-    A previous safe inset must not become a permanent minimum after rotation.
-    """
-    for name, value in getattr(page, "_before_safe_area", {}).items():
-        setattr(page, name, value)
-    page._before_safe_area = {}
+def safe_edge(minimum, inset, allow_blur=False, relay=False):
+    """Only a previously unoccupied edge gains new extension permissions."""
+    if inset == 0 and minimum > 0:
+        return minimum, True, True
+    return max(inset, minimum), allow_blur, relay
 
 
-def apply_safe_area(page):
-    """Preserve each occupied edge's blur and relay permissions."""
-    safe = page.native.safeAreaInsets
-    original = {}
-    for edge in EDGES:
-        inset = f"{edge}_inset"
-        current = getattr(page, inset)
-        minimum = getattr(safe, edge)
-        if minimum <= current:
-            continue
-
-        original[inset] = current
-        setattr(page, inset, minimum)
-        if current == 0:
-            # Only a newly reserved edge can grant new extension rights.
-            for flag in (f"allow_{edge}_blur", f"relay_{edge}"):
-                original[flag] = getattr(page, flag)
-                setattr(page, flag, True)
-    page._before_safe_area = original
+def apply_safe_area(page, enabled, *, left=(0, False, False), right=(0, False, False)):
+    """Toga measures the top. Only the split scaffold reserves side space."""
+    safe = page.native.safeAreaInsets if enabled else None
+    page.top_inset, page.allow_top_blur, page.relay_top = safe_edge(
+        safe.top if enabled else 0, page.top_inset, page.allow_top_blur
+    )
+    page.bottom_inset, page.allow_bottom_blur, page.relay_bottom = safe_edge(
+        safe.bottom if enabled else 0, 0
+    )
+    page.left_inset, page.allow_left_blur, page.relay_left = safe_edge(
+        safe.left if enabled else 0, *left
+    )
+    page.right_inset, page.allow_right_blur, page.relay_right = safe_edge(
+        safe.right if enabled else 0, *right
+    )

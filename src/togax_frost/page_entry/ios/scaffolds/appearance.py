@@ -1,4 +1,4 @@
-"""Resolve the page's top inset before caching its layout size."""
+"""Resolve the page's top inset and navigation appearance."""
 
 from togax_frost.libs.ios import supports_liquid_glass
 from togax_frost.libs.uikit import UIDevice, UIUserInterfaceIdiomPad
@@ -20,8 +20,25 @@ def _below_status_bar(scaffold, page):
     )
 
 
+def page_edges(page):
+    """Read the last applied edges before layout replaces them.
+
+    Toga has already overwritten top_inset when it calls notify_resize.
+    original_top_inset still holds the previous bar height, even during bleed.
+    """
+    return (
+        page.original_top_inset,
+        page.bottom_inset,
+        page.left_inset,
+        page.right_inset,
+        page.bleed_top,
+        page.allow_top_blur,
+        page.relay_top,
+    )
+
+
 def apply_bleed(scaffold, page):
-    """Apply the page's bleed policy and return its layout cache key."""
+    """Apply explicit top bleed after safe-area adjustment."""
     hidden_root = page is scaffold.container and scaffold.navigation_bar_hidden
     legacy = not supports_liquid_glass()
     detail = getattr(page, "detail_container", None)
@@ -40,22 +57,6 @@ def apply_bleed(scaffold, page):
 
     if legacy:
         _layout_scrim(page)
-
-    # Opposite edges can trade places without changing the usable size.
-    return (
-        page.width,
-        page.height,
-        page.original_top_inset,
-        page.bleed_top,
-        page.left_inset,
-        page.right_inset,
-        page.bottom_inset,
-        page.allow_top_blur,
-        page.relay_top,
-        page.relay_bottom,
-        page.relay_left,
-        page.relay_right,
-    )
 
 
 def _layout_scrim(page):

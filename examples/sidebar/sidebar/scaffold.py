@@ -158,7 +158,11 @@ class SplitScaffoldImpl:
         return page.width, page.height
 
     def on_native_layout(self, page):
+        # A sidebar can change sides without changing the available size.
+        previous_sides = page.left_inset, page.right_inset
         size = self.measure_page(page)
+        if previous_sides != (page.left_inset, page.right_inset):
+            page.last_refreshed_size = None
         if page.content is None or size == page.last_refreshed_size:
             return
         page.last_refreshed_size = size
