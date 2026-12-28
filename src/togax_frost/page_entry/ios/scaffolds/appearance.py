@@ -1,6 +1,7 @@
 """Resolve top bleed for a page without changing its navigation bar appearance."""
 
 from ctypes import cast
+from functools import cache
 
 from rubicon.objc import CGRectMake, ObjCClass, ObjCInstance
 from rubicon.objc.runtime import objc_id
@@ -24,18 +25,46 @@ def _new_scrim():
     return view
 
 
-def _resize_scrim(view, width, height):
-    if (view.bounds.size.width, view.bounds.size.height) == (width, height):
+@cache
+def _scrim_colors():
+    # Sample a continuous falloff, retaining contrast behind the title.
+    colors = []
+    for step in range(33):
+        t = step / 32
+        alpha = 1.0 - (0.125 * t + 0.525 * t**2 + 0.35 * t**6)
+        color = UIColor.blackColor.colorWithAlphaComponent(alpha)
+        colors.append(ObjCInstance(cast(color.CGColor, objc_id)))
+    return colors
+
+
+def place_scrim(page):
+    view = getattr(page, "top_scrim", None)
+    if view is None:
         return
-    view.frame = CGRectMake(0, 0, width, height)
+    owner = getattr(page, "scrim_owner", None)
+    widget = owner() if owner else None
+    host = page.native
+    x = y = 0
+    if widget is not None:
+        # Anchor at the resting offset. UIKit scrolls the gradient away
+        # without a delegate callback or changing the effect view's alpha.
+        host = widget.native
+        insets = host.adjustedContentInset
+        x, y = -insets.left, -insets.top
+    if view.superview != host:
+        host.addSubview(view)
+    width = page.native.bounds.size.width
+    height = page.native.safeAreaInsets.top or page.bleed_bar_bottom
+    size_changed = (view.bounds.size.width, view.bounds.size.height) != (width, height)
+    if size_changed or (view.frame.origin.x, view.frame.origin.y) != (x, y):
+        view.frame = CGRectMake(x, y, width, height)
+    if not size_changed:
+        return
     # UIKit copies an effect view's mask. Reapply it only on size changes.
     mask = UIView.alloc().initWithFrame(view.bounds)
     gradient = ObjCClass("CAGradientLayer").alloc().init()
     gradient.frame = mask.bounds
-    opaque = ObjCInstance(cast(UIColor.blackColor.CGColor, objc_id))
-    clear = ObjCInstance(cast(UIColor.clearColor.CGColor, objc_id))
-    gradient.colors = [opaque, opaque, clear]
-    gradient.locations = [0.0, 0.75, 1.0]
+    gradient.colors = _scrim_colors()
     mask.layer.addSublayer(gradient)
     view.maskView = mask
 
@@ -57,13 +86,10 @@ def apply_bleed(page, requested, *, hidden_root=False):
         if scrim is not None:
             scrim.removeFromSuperview()
             page.top_scrim = None
+            page.scrim_owner = None
         return changed
 
     if scrim is None:
-        scrim = page.top_scrim = _new_scrim()
-        page.native.addSubview(scrim)
-    # Above the page content, below UIKit's own navigation material.
-    _resize_scrim(
-        scrim, page.native.bounds.size.width, page.native.safeAreaInsets.top or bar
-    )
+        page.top_scrim = _new_scrim()
+    place_scrim(page)
     return changed
