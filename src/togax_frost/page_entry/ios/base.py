@@ -51,6 +51,7 @@ class _NavigationEdge:
         return True
 
     _bleed_top = False
+    _track_bleeding_scroll = False
 
     def set_bounds(self, x, y, width, height):
         container = self.container
@@ -86,8 +87,15 @@ class _NavigationEdge:
             ):
                 right = container.right_inset
 
-        if page is not None and (top or bottom or left or right):
-            page.track_scroll_view(self, top=top, bottom=bottom, left=left, right=right)
+        # A bleeding scroll view already fills the top edge. Keep UIKit's
+        # scroll-edge appearance tracking without extending its frame again.
+        track_top = bool(top) or (
+            self._track_bleeding_scroll and self._bleed_top and self.scroll_vertical
+        )
+        if page is not None and (track_top or bottom or left or right):
+            page.track_scroll_view(
+                self, top=track_top, bottom=bottom, left=left, right=right
+            )
         else:
             self._stop_tracking()
 
