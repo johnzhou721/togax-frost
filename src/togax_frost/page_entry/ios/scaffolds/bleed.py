@@ -49,7 +49,7 @@ class Scaffold(TogaScaffold):
             return super().pushed_native_layout(container)
 
         container.scaffold_page = container
-        size = (container.width, container.height, container.bleed_bar_bottom)
+        size = (container.width, container.height, container.original_top_inset)
         if size != container.last_refreshed_size:
             container.last_refreshed_size = size
             container.content.interface.refresh()
