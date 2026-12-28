@@ -56,10 +56,11 @@ class _NavigationEdge:
         container = self.container
         top = bottom = left = right = 0
         page = container.scaffold_page if container is not None else None
-        self._bleed_top = bool(
-            container and container.bleed_top and y == 0 and height > 0 and width > 0
-        )
+        # A page may bleed even when this child cannot extend under the bar.
+        # Clear a previous grant when the viewport becomes embedded or hidden.
+        self._bleed_top = False
         if container and width > 0 and height > 0 and self._eligible():
+            self._bleed_top = container.bleed_top and y == 0
             if self.scroll_vertical:
                 if container.allow_top_blur and y == 0:
                     assert not container.bleed_top and container.top_inset >= 0

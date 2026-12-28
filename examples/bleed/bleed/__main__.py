@@ -31,7 +31,7 @@ class Demo(toga.App):
         self.main_window.content = self.stack
         self.main_window.show()
 
-    def page(self, depth=0, scroll=True):
+    def page(self, depth=0, scroll=True, fullscreen=False):
         previews = {mode: bands(mode) for mode in (True, False)}
         preview = toga.Box(direction=COLUMN, flex=1, children=[previews[scroll]])
         controls = toga.Box(direction=COLUMN, margin=12, gap=6, margin_bottom=28)
@@ -42,9 +42,24 @@ class Demo(toga.App):
             # iOS hosts a single window. Match Window's hidden root bar.
             self.stack._impl.navigation_bar_hidden = not widget.value
 
+        def layout_controls():
+            # A full-screen viewport is the only child of the page. In
+            # embedded mode the controls are a sibling outside the scroller.
+            document = previews[True].content
+            if scrolling.value and full.value:
+                if controls.parent is not document:
+                    document.insert(2, controls)
+            elif controls.parent is not context:
+                context.add(controls)
+            full.enabled = scrolling.value
+
+        def change_fullscreen(widget, **kwargs):
+            layout_controls()
+
         def change_scroll(widget, **kwargs):
             preview.remove(preview.children[0])
             preview.add(previews[widget.value])
+            layout_controls()
 
         def change_bleed(widget, **kwargs):
             self.stack.bleed_top = widget.value
@@ -59,7 +74,7 @@ class Demo(toga.App):
         def show_detail(widget, selection, **kwargs):
             mode = {None: "Inherit", True: "Bleed", False: "Inset"}[selection]
             widget.detail_title = f"{mode} · {depth + 1}"
-            widget.detail = self.page(depth + 1, scrolling.value)
+            widget.detail = self.page(depth + 1, scrolling.value, full.value)
 
         page.on_show_detail = show_detail
         scrolling = toga.Switch("Scroll", value=scroll, on_change=change_scroll)
@@ -72,11 +87,16 @@ class Demo(toga.App):
                     "Bleed top", value=self.stack.bleed_top, on_change=change_bleed
                 ),
             )
-        controls.add(scrolling, toga.Label("Push a detail"))
+        full = toga.Switch("Fullscreen", value=fullscreen, on_change=change_fullscreen)
+        controls.add(
+            toga.Box(direction=ROW, gap=12, children=[scrolling, full]),
+            toga.Label("Push a detail"),
+        )
         buttons = toga.Box(direction=ROW, gap=6)
         for label, value in [("Inherit", None), ("Bleed", True), ("Inset", False)]:
             buttons.add(toga.Button(label, on_press=push(value), flex=1))
         controls.add(buttons)
+        layout_controls()
         return page
 
 
