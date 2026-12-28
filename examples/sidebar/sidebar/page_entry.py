@@ -47,8 +47,8 @@ def update_insets(self, page):
             if safe.top >= height:
                 page.top_inset = height
 
-    source = getattr(page, "bleed_source", None)
-    override = source.detail_bleed_top if source is not None else None
+    detail = getattr(page, "detail_container", None)
+    override = detail.detail_bleed_top if detail is not None else None
     bleed = self.interface.bleed_top if override is None else override
     if apply_bleed(page, bleed, hidden_root=hidden_root):
         page.last_refreshed_size = None

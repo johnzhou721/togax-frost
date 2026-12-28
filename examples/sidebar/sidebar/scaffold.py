@@ -199,7 +199,7 @@ class SplitView:
             return page
         page = self.create_page()
         page.native.backgroundColor = UIColor.systemBackgroundColor()
-        page.bleed_source = source
+        page.detail_container = source
         page.on_pop = on_pop
         page.controller.title = title
         page.content = widget
