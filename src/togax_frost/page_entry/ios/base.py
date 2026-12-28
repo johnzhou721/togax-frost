@@ -87,21 +87,6 @@ class _NavigationEdge:
             ):
                 right = container.right_inset
 
-        elif (
-            self._track_bleeding_scroll
-            and self.scroll_vertical
-            and page is not None
-            and container.bleed_top
-            and not supports_liquid_glass()
-        ):
-            # On legacy iOS an embedded scroller cannot drive the bar's
-            # material. A content inset would scroll away with the first row.
-            # Clip the viewport to the bar's bottom, keeping its lower edge
-            # fixed so the last row and any controls below it stay reachable.
-            overlap = min(height, max(0, page.original_top_inset - y))
-            y += overlap
-            height -= overlap
-
         # A bleeding scroll view already fills the top edge. Keep UIKit's
         # scroll-edge appearance tracking without extending its frame again.
         track_top = bool(top) or (
