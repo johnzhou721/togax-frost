@@ -23,8 +23,10 @@ class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
         context.allow_bottom_blur = bool(bottom)
         context.allow_left_blur = bool(left)
         context.allow_right_blur = bool(right)
-        context.left_is_sidebar = bool(left and self.container.left_is_sidebar)
-        context.right_is_sidebar = bool(right and self.container.right_is_sidebar)
+        context.relay_left = bool(left and self.container.relay_left)
+        context.relay_right = bool(right and self.container.relay_right)
+        context.relay_top = bool(top and self.container.relay_top)
+        context.relay_bottom = bool(bottom and self.container.relay_bottom)
         context.scaffold_page = page
         context.top_inset, context.bottom_inset = top, bottom
         context.left_inset, context.right_inset = left, right
@@ -41,63 +43,77 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
     def scroll_horizontal(self):
         return self.interface.horizontal
 
-    def _relay_sidebar(self, sidebar):
-        return sidebar and not self.scroll_horizontal and supports_liquid_glass()
+    _can_relay = True
 
     def _prepare_viewport(self, top, bottom, left, right, page):
-        # Horizontal scrollers consume the sidebar instead of passing it on.
+        # UIKit consumes the scrolling axes. Only the other axes can pass
+        # their safe edges through to a nested viewport.
         if self.scroll_horizontal:
             left = right = 0
+        if self.scroll_vertical:
+            top = bottom = 0
 
         document = self.document_container
-        was_relaying = document.left_is_sidebar or document.right_is_sidebar
-        document.allow_left_blur = document.left_is_sidebar = bool(left)
-        document.allow_right_blur = document.right_is_sidebar = bool(right)
-        if left or right:
-            document.left_inset, document.right_inset = left, right
-        elif was_relaying:
-            # The sidebar disappeared or horizontal scrolling was enabled.
-            # Clear the layout offset before restoring Toga's width deduction.
-            document.left_inset = 0
-            super().update_insets()
+        document.allow_left_blur = document.relay_left = bool(left)
+        document.allow_right_blur = document.relay_right = bool(right)
+        document.allow_top_blur = document.relay_top = bool(top)
+        document.allow_bottom_blur = document.relay_bottom = bool(bottom)
+        self._set_document_insets(top, bottom, left, right)
+
+    def _set_document_insets(self, top, bottom, left, right):
+        document = self.document_container
+        adjusted = self.native.adjustedContentInset
+        # On consumed axes UIKit shifts the origin, so deduct both ends
+        # from the available size without moving the document again.
+        document.left_inset = left
+        document.right_inset = (
+            right if left or right else adjusted.left + adjusted.right
+        )
+        document.top_inset = top
+        document.bottom_inset = (
+            bottom if top or bottom else adjusted.top + adjusted.bottom
+        )
 
     def update_insets(self):
         document = self.document_container
-        if not (document.left_is_sidebar or document.right_is_sidebar):
-            return super().update_insets()
-
-        # A document can move between containers. Read the current sidebar
-        # widths and clear any inset left over from the previous layout.
         parent = self.container
-        document.left_inset = (
-            parent.left_inset
-            if parent and parent.left_is_sidebar and document.left_is_sidebar
-            else 0
+        self._set_document_insets(
+            parent.top_inset if parent and document.relay_top else 0,
+            parent.bottom_inset if parent and document.relay_bottom else 0,
+            parent.left_inset if parent and document.relay_left else 0,
+            parent.right_inset if parent and document.relay_right else 0,
         )
-        document.right_inset = (
-            parent.right_inset
-            if parent and parent.right_is_sidebar and document.right_is_sidebar
-            else 0
-        )
-        insets = self.native.adjustedContentInset
-        document.bottom_inset = insets.top + insets.bottom
         self.native.refreshContent()
 
     def content_refreshed(self, container):
-        if not (container.left_is_sidebar or container.right_is_sidebar):
+        sides = container.relay_left or container.relay_right
+        ends = container.relay_top or container.relay_bottom
+        if not sides and not ends:
             return super().content_refreshed(container)
 
-        # The document spans the viewport so nested strips can underlap the
-        # sidebar. Only UIKit's own insets affect the native scroll range.
         view = self.native
-        insets = view.adjustedContentInset
-        width = view.bounds.size.width
-        height = container.height
+        adjusted = view.adjustedContentInset
+        width, height = container.width, container.height
+        if self.scroll_horizontal:
+            width = max(width, self.interface.content.layout.width)
         if self.scroll_vertical:
-            height = max(self.interface.content.layout.height, height)
-        scroll_width = max(0, width - insets.left - insets.right)
-        view.contentSize = NSMakeSize(scroll_width, height)
-        container.native.frame = CGRectMake(-insets.left, 0, width, height)
+            height = max(height, self.interface.content.layout.height)
+
+        # Span the viewport on relayed axes without adding scroll travel.
+        bounds = view.bounds.size
+        if sides:
+            width = max(0, bounds.width - adjusted.left - adjusted.right)
+        if ends:
+            height = max(0, bounds.height - adjusted.top - adjusted.bottom)
+        view.contentSize = NSMakeSize(width, height)
+        # UIKit may synchronously adjust the insets during a resize.
+        adjusted = view.adjustedContentInset
+        container.native.frame = CGRectMake(
+            -adjusted.left if sides else 0,
+            -adjusted.top if ends else 0,
+            bounds.width if sides else width,
+            bounds.height if ends else height,
+        )
 
 
 class WebView(_NavigationEdge, webview.WebView):

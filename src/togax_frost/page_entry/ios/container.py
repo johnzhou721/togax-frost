@@ -20,8 +20,10 @@ Container.allow_top_blur = False
 Container.allow_bottom_blur = False
 Container.allow_left_blur = False
 Container.allow_right_blur = False
-Container.left_is_sidebar = False
-Container.right_is_sidebar = False
+Container.relay_left = False
+Container.relay_right = False
+Container.relay_top = False
+Container.relay_bottom = False
 
 
 def track_scroll_view(self, widget, *, top=0, bottom=0, left=0, right=0):
