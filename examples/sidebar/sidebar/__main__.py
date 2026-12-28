@@ -3,6 +3,7 @@ from toga.constants import COLUMN, ROW
 from togax_frost import page_entry as widgets
 
 from . import page_entry  # noqa: F401 - install this demo's sidebar patch
+from .artwork import illustrated_scroll
 from .scaffold import SplitScaffold
 
 PALETTES = (
@@ -52,12 +53,29 @@ def strip(name, colors, row):
 def show_study(widget, selection, **kwargs):
     name, colors = selection
     widget.detail_title = name
+    settings = widget.app.study_bleed
+    widget.detail_bleed_top = settings.get(name, False)
+
+    def toggle_study(switch, **kwargs):
+        settings[name] = switch.value
+        widget.detail_bleed_top = switch.value
+
+    rows = [strip(name, colors, row) for row in range(24)]
+    # Keep the control clear of the bar, even with bleed enabled.
+    rows.insert(
+        2,
+        toga.Switch(
+            "Study top bleed",
+            value=widget.detail_bleed_top,
+            on_change=toggle_study,
+            margin_left=16,
+            width=220,
+            height=48,
+        ),
+    )
     # Both axes belong to one scroll view on the pushed page.
-    widget.detail = widgets.ScrollContainer(
-        content=toga.Box(
-            direction=COLUMN,
-            children=[strip(name, colors, row) for row in range(24)],
-        )
+    widget.detail = illustrated_scroll(
+        name, toga.Box(direction=COLUMN, children=rows), horizontal=True
     )
 
 
@@ -73,11 +91,11 @@ def show_swatches(widget, selection, **kwargs):
     widget.detail = swatches(selection.title)
 
 
-def collection(toggle, bar_button):
+def collection(toggle, bar_button, gallery_bleed):
     # At the root a vertical scroller relays sidebar coverage to horizontal rows.
     gallery = toga.Box(direction=COLUMN)
     library = widgets.DetailContainer(
-        context=widgets.ScrollContainer(horizontal=False, content=gallery),
+        context=illustrated_scroll("gallery", gallery, horizontal=False),
         on_show_detail=show_study,
     )
     for row in range(12):
@@ -98,7 +116,9 @@ def collection(toggle, bar_button):
             gallery.add(
                 toggle,
                 bar_button,
+                gallery_bleed,
                 widgets.DetailContainer(
+                    detail_bleed_top=False,
                     height=180,
                     context=detailed_list(
                         data=[(title, "View swatches") for title, _ in PALETTES],
@@ -115,15 +135,32 @@ class SidebarDemo(toga.App):
     def startup(self):
         self.main_window = toga.MainWindow(title="Color studies")
         self.bar_buttons = []
+        self.study_bleed = {}
+        self.gallery_switches = []
         self.split = SplitScaffold(
             collection(
                 toga.Button("Disable sidebar", on_press=self.toggle_sidebar),
                 self.bar_button(),
+                self.gallery_switch(),
             )
         )
         self.single = None
         self.main_window.content = self.split
         self.main_window.show()
+
+    def gallery_switch(self):
+        def changed(switch, **kwargs):
+            self.main_window.scaffold.bleed_top = switch.value
+
+        switch = toga.Switch(
+            "Gallery top bleed",
+            on_change=changed,
+            margin_left=16,
+            margin_right=16,
+            height=44,
+        )
+        self.gallery_switches.append(switch)
+        return switch
 
     def bar_button(self):
         button = toga.Button(self.bar_label(), on_press=self.toggle_bar)
@@ -151,11 +188,16 @@ class SidebarDemo(toga.App):
                 collection(
                     toga.Button("Enable sidebar", on_press=self.toggle_sidebar),
                     self.bar_button(),
+                    self.gallery_switch(),
                 )
             )
-        self.main_window.content = (
-            self.single if self.main_window.scaffold is self.split else self.split
-        )
+        current = self.main_window.scaffold
+        target = self.single if current is self.split else self.split
+        target.bleed_top = current.bleed_top
+        self.main_window.content = target
+        for switch in self.gallery_switches:
+            if switch.scaffold is target:
+                switch.value = target.bleed_top
 
 
 if __name__ == "__main__":

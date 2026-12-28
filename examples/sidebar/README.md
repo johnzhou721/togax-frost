@@ -13,6 +13,8 @@ Tap **Disable sidebar** below **Open Coast study** to use a single PageEntry sta
 
 Use **Hide navigation bar** to hide the gallery bar. The choice follows you between split and single modes. Studies and swatch lists still show Back. Returning to the gallery restores the choice. Tap **Show navigation bar** to restore the title and Library controls. This demo uses the iOS window implementation to simulate a hidden root bar.
 
+**Gallery top bleed** lets the first strip extend behind the top bars in either mode. Each study has its own **Study top bleed** switch after row 02 at the leading edge. Both start off. Gallery and per-palette settings last until the app quits and carry across sidebar changes. Swatch lists retain normal spacing.
+
 ## What to try
 
 1. On a wide iPad, drag a color strip sideways. Where the sidebar covers the secondary view, the colors should slide beneath it. Scroll vertically to check the title bar. The buttons should stay clear of the sidebar.
@@ -32,3 +34,15 @@ Launch Sidebar on an iPhone 16 Pro running iOS 18.3 with the split enabled. The 
 Upstream Toga computes the visible bar’s bottom from its frame. This example diverges only when a page expects a navigation bar and the secondary bar ends at or above zero. It then uses the page’s top safe area as a workaround. The underlying bug remains open. A lasting fix should measure the bar that actually covers the page during collapse and expansion. We have reproduced this in the split example only.
 
 For a plain iPad window with the root bar hidden, rounded corners can contribute to the top safe area. Keep Toga’s status bar check there. Use the status bar height only if the safe area accommodates it, otherwise use zero. Pushed pages show their own navigation bar.
+
+## Header artwork
+
+The gallery and studies include public-domain JPEGs from The Metropolitan Museum of Art. They load offline. The header scrolls vertically with the content and stays framed in the viewport while you pan a study horizontally.
+
+| Header | Artist | Met collection record |
+| --- | --- | --- |
+| Gallery | Vincent van Gogh | [Wheat Field with Cypresses](https://www.metmuseum.org/art/collection/search/436535) |
+| Coast | Katsushika Hokusai | [The Great Wave](https://www.metmuseum.org/art/collection/search/45434) |
+| Orchard | Vincent van Gogh | [The Flowering Orchard](https://www.metmuseum.org/art/collection/search/436527) |
+| Dusk | Winslow Homer | [Moonlight, Wood Island Light](https://www.metmuseum.org/art/collection/search/11127) |
+| Clay | Katsushika Hokusai | [Red Fuji](https://www.metmuseum.org/art/collection/search/55736) |

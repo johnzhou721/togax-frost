@@ -15,8 +15,8 @@ Start phones in portrait. For the orientation checks below, glance at both lands
 
 ## Frost Bleed
 
-1. Turn Scroll off. Toggle Bleed top with MainWindow on, then off. Band 01 starts behind the bars only with bleed. An opaque bar can cover its label. MainWindow off simulates a hidden root bar.
-2. Enable MainWindow, Scroll and Bleed. Toggle Fullscreen on, then off. Controls scroll after Band 02 only in fullscreen. On iOS 18, Band 01 should move behind the title in fullscreen and return below it when embedded. On 26 and 27 both top-aligned layouts can bleed. Reach Band 30 and return to 01. Check for extra blank travel after bounce settles. Turn MainWindow on and Bleed off. Normal spacing returns.
+1. Turn Scroll off. Toggle Bleed top with MainWindow on, then off. MainWindow off hides the root bar. On iOS 18 the hidden root must reserve status space even with bleed requested. Show the bar again and check that bleed returns. On Liquid Glass the hidden root can bleed.
+2. Enable MainWindow, Scroll and Bleed. Toggle Fullscreen on, then off. Controls scroll after Band 02 only in fullscreen. On iOS 18, Band 01 should move behind the title in fullscreen and return below it when embedded. On 26 and 27 both top-aligned layouts can bleed. Tap the bottom button below Band 30 and return to 01. Check for extra blank travel after bounce settles. Turn MainWindow on and Bleed off. Normal spacing returns.
 3. Enable Fullscreen. Push **Inherit → Bleed → Inset**. Expect normal, under bar, normal. Rotate or resize. Cancel a Back swipe and then go back three times. Each page should recover its own spacing and position.
 
 ## Frost Sidebar
@@ -25,6 +25,7 @@ Start phones in portrait. For the orientation checks below, glance at both lands
 2. Below Open Coast study, tap **Disable sidebar**. Library navigation should disappear. Open Coast study, pan, rotate or resize and go back once. Check both landscape edges for a blank sidebar strip.
 3. Tap **Enable sidebar**. Verify Library works. Open Coast swatches and go back. Star and Unstar an Orchard row. Reverse a partial swipe. Check for unintended selection or a stuck highlight. Dismiss actions before resizing.
 4. With Sidebar enabled, tap **Hide navigation bar**. Check the gallery stays visible without a title-sized gap. Open Coast study and go Back. The study shows its bar and the gallery hides it again. Disable Sidebar, rotate or resize, then open Coast swatches and go Back. The same rule applies. Tap **Show navigation bar** and re-enable Sidebar. Check for one title and working Library navigation.
+5. Turn on **Gallery top bleed**. Open Coast study, turn on **Study top bleed** below row 02, then go Back. The gallery should still bleed. Check title contrast over the art and pan a study sideways. The painting should stay framed. Open Orchard and check it starts inset. Disable Sidebar and reopen Coast. Check Coast still bleeds. Turn both switches off and confirm normal spacing.
 
 ## Frost PageEntry
 
@@ -34,6 +35,24 @@ Start phones in portrait. For the orientation checks below, glance at both lands
 ## Frost Split Resize
 
 Open Color studies if needed. Choose plain **Open Dusk**, rotate or resize, and go back. Check that the indigo page opens once and navigation recovers. Skip the two intentional stress modes.
+
+## Adaptive scrim regression
+
+On each iOS 18 device, check these eight cases. Use light and dark appearance for the first two.
+
+1. Static bleed with a visible bar. Check the adaptive tint, readable title and sharp content immediately below the bar.
+2. Fullscreen bleed. Scroll down, toggle bleed, then return to the top. Native material should clear and leave one scrim.
+3. Embedded scroll. Confirm the scrim remains and scrolling stays below the title.
+4. Hide the root bar with bleed enabled. Expect normal status spacing and no scrim. Restore the bar and check that the preference returns.
+5. From a hidden root, push Inherit, then Inset. Only the inheriting page should have a scrim.
+6. Cancel a Back swipe, then complete it. Check the correct title and scrim on both pages.
+7. Enable gallery bleed, open a study, enable its bleed, then switch Sidebar modes after returning. Check for duplicate scrims and title contrast.
+8. Rotate or resize. Check the gradient ends at the bar bottom and that a hidden iPad root has no extra corner gap.
+
+On each iOS 26 and 27 device, check only these two cases.
+
+1. With bleed enabled and a visible bar, check the native appearance while scrolling and returning to the top. No custom tint should appear.
+2. Hide the root bar. Check that bleed still works and a pushed Inset page still reserves space.
 
 ## If anything fails
 

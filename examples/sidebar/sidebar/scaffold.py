@@ -183,13 +183,23 @@ class SplitView:
         if self.container.content is not None:
             self.container.content.interface.refresh()
 
-    def push(self, widget, title, on_pop):
+    def push_detail(self, detail):
+        source = detail.interface
+        return self.push(
+            source.detail._impl,
+            source.detail_title,
+            detail.detail_hidden,
+            source=source,
+        )
+
+    def push(self, widget, title, on_pop, *, source=None):
         self.drop_popped_containers()
         page = self.current_container
         if page is not self.container and page.content is widget:
             return page
         page = self.create_page()
         page.native.backgroundColor = UIColor.systemBackgroundColor()
+        page.bleed_source = source
         page.on_pop = on_pop
         page.controller.title = title
         page.content = widget
@@ -222,8 +232,18 @@ class SplitScaffold(BaseScaffold):
 
     def __init__(self, content=None):
         self._content = None
+        self._bleed_top = False
         super().__init__()
         self.content = content
+
+    @property
+    def bleed_top(self):
+        return self._bleed_top
+
+    @bleed_top.setter
+    def bleed_top(self, value):
+        self._bleed_top = bool(value)
+        self._impl.layout_pages()
 
     def _create(self):
         return SplitView(self)

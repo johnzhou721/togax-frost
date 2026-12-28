@@ -3,6 +3,7 @@
 from togax_frost.libs.ios import supports_liquid_glass
 from togax_frost.libs.uikit import UIUserInterfaceLayoutDirectionRightToLeft
 from togax_frost.page_entry import ios  # noqa: F401 - install standard page hooks
+from togax_frost.page_entry.ios.scaffolds.appearance import apply_bleed
 
 from .scaffold import ONE_BESIDE_SECONDARY, PRIMARY, SplitView
 
@@ -45,6 +46,12 @@ def update_insets(self, page):
             height = manager.statusBarFrame.size.height
             if safe.top >= height:
                 page.top_inset = height
+
+    source = getattr(page, "bleed_source", None)
+    override = source.detail_bleed_top if source is not None else None
+    bleed = self.interface.bleed_top if override is None else override
+    if apply_bleed(page, bleed, hidden_root=hidden_root):
+        page.last_refreshed_size = None
 
     # Only sidebar overlap belongs in Pack. UIKit handles display cutouts.
     split = self.nav_controller
