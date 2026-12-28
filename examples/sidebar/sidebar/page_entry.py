@@ -55,8 +55,8 @@ def _measure_page_with_edges(self, page):
     right = page.right_inset > 0
     if (page.allow_left_blur, page.allow_right_blur) != (left, right):
         page.last_refreshed_size = None
-    page.allow_left_blur = page.left_is_sidebar = left
-    page.allow_right_blur = page.right_is_sidebar = right
+    page.allow_left_blur = page.relay_left = left
+    page.allow_right_blur = page.relay_right = right
     return page.width, page.height
 
 

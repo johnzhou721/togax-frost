@@ -2,7 +2,7 @@
 
 Frost supplies optional Toga widgets. PageEntry lets a native scrolling surface reach beneath navigation chrome while keeping the first and last items readable. UIKit draws the visual effect. Toga owns layout, controller containment and navigation. Frost decides which physical edges each opt-in widget may cover.
 
-This guide describes [PageEntry at b6b68d3](https://github.com/johnzhou721/togax-frost/tree/b6b68d3585030403c53f185e898ffcd672c38766) with [the Toga fork at 12f592f0a](https://github.com/johnzhou721/toga/tree/12f592f0a932a362b7bf1f02fdb88c2feebffd3f). The [Sidebar example](https://github.com/johnzhou721/togax-frost/tree/257265768f3daf3b6a8f44d3024daeacf710d7c0/examples/sidebar) is on a separate branch. Its split scaffold and one later document positioning correction are identified below.
+This guide describes PageEntry with [the Toga fork at 12f592f0a](https://github.com/johnzhou721/toga/tree/12f592f0a932a362b7bf1f02fdb88c2feebffd3f). The [Sidebar example](https://github.com/johnzhou721/togax-frost/tree/257265768f3daf3b6a8f44d3024daeacf710d7c0/examples/sidebar) is on a separate branch.
 
 ## Top bleed and the legacy navigation scrim
 
@@ -48,7 +48,7 @@ Scene window
 There are two independent ownership questions.
 
 1. **Who is the UIKit parent?** Toga's [container](https://github.com/johnzhou721/toga/blob/12f592f0a932a362b7bf1f02fdb88c2feebffd3f/iOS/src/toga_iOS/container.py) propagates the nearest controlled container through ordinary contexts and documents. A prebuilt subtree may acquire its parent later. When the owner changes, Toga rebinds existing content so [controller widgets](https://github.com/johnzhou721/toga/blob/12f592f0a932a362b7bf1f02fdb88c2feebffd3f/iOS/src/toga_iOS/widgets/base.py) can detach and attach in order. A tab owns its own children.
-2. **Who owns an edge effect?** Frost's `scaffold_page` points at the page to which a legacy tracking call belongs. Only that page points to itself. A Frost detail context forwards the page reference. A plain document can inherit a controller for its children without inheriting page blur. The special Glass sidebar relay forwards side geometry independently.
+2. **Who owns an edge effect?** Frost's `scaffold_page` points at the page to which a legacy tracking call belongs. Only that page points to itself. A Frost detail context forwards the page reference. A plain document can inherit a controller for its children without inheriting page blur. A document can forward eligible insets independently on each edge.
 
 For a controller-backed child, add the child controller before its view and finish with `didMoveToParentViewController:`. On removal call `willMoveToParentViewController:nil`, detach the view and constraints, then remove the controller. Toga performs these operations. Repeating them in Frost would give two layers responsibility for the same lifecycle.
 
@@ -76,12 +76,12 @@ Keep three measurements distinct.
 Toga computes the available width by subtracting left and right insets from `layout_native.bounds.size.width`, and similarly for height. Pack produces a widget rectangle in that layout. `_NavigationEdge.set_bounds` independently tests every side and passes an expanded rectangle to the native implementation.
 
 ```text
-eligible top       = allow_top_blur    AND vertical   AND y == 0
-eligible bottom    = allow_bottom_blur AND vertical   AND y + height + 1 >= available height
-eligible left      = allow_left_blur   AND side(left) AND x == 0
-eligible right     = allow_right_blur  AND side(right) AND x + width + 1 >= available width
+eligible top       = allow_top_blur    AND axis(top) AND y == 0
+eligible bottom    = allow_bottom_blur AND axis(bottom) AND y + height + 1 >= available height
+eligible left      = allow_left_blur   AND axis(left) AND x == 0
+eligible right     = allow_right_blur  AND axis(right) AND x + width + 1 >= available width
 
-side(edge)         = horizontal capability OR permitted sidebar relay for this edge
+axis(edge)         = scrolling on that axis OR permitted relay for this edge
 L, T, R, B         = corresponding container inset for each eligible edge, else zero
 native rectangle   = (x - L, y - T, width + L + R, height + T + B)
 ```
@@ -94,8 +94,8 @@ The view must have positive width and height. Hidden or undisplayed widgets are 
 
 | Implementation | Behavior |
 | --- | --- |
-| ScrollContainer | Read `vertical` and `horizontal` from the interface. Only a vertically enabled viewport can take the top. Horizontal-only columns stay below the bar. A viewport without horizontal scrolling can relay a marked sidebar on Glass, even when both axes are off. |
-| DetailContainer | Expand the native context, restore the same four logical distances inside it and forward only the permissions actually taken. Copy the sidebar markers for covered sides and the page reference. Clear `last_refreshed_size` and call `setNeedsLayout`. There is no scroll view to bind. |
+| ScrollContainer | Read `vertical` and `horizontal` from the interface. Consume insets on scrolling axes. Forward marked edges on the other axes. Horizontal-only columns stay below a navigation bar because its top edge disallows relay. |
+| DetailContainer | Expand the native context, restore the same four logical distances inside it and forward only the permissions actually taken. Copy the relay flags for covered sides and the page reference. Clear `last_refreshed_size` and call `setNeedsLayout`. There is no scroll view to bind. |
 | DetailedList | Use the table as the scrolling surface. Horizontal eligibility allows swipe-action presentation beneath a sidebar. It does not grant horizontal content panning. |
 | WebView | Extend the outer widget and bind its public `native.scrollView` where manual tracking applies. |
 | MapView | Use the stock map on the legacy path. On Glass the map can extend and handle its own safe area. No private MapKit scroll view is accessed. |
@@ -112,7 +112,7 @@ For nested details, use PageEntry at each context boundary that should pass cove
 
 Calling `track_scroll_view(widget)` with no distances requests an empty edge set. This is how `_stop_tracking` releases bindings on hide or detach without erasing a successor. Showing a widget with a container explicitly refreshes it, because a visibility change can occur without a Pack pass.
 
-## Documents, offsets and the sidebar relay
+## Documents, offsets and nested scrolling
 
 ### Ordinary scrolling
 
@@ -122,11 +122,11 @@ The document fills the usable area. Enabled axes can grow to fit the content lay
 
 ### A vertical gallery containing horizontal strips
 
-A single adjustment cannot describe both an overlapping sidebar and a nested scroll view's actual native travel. On Glass the parent can mark the affected edge with `left_is_sidebar` or `right_is_sidebar`.
+The owner marks an overlapping sidebar with `relay_left` or `relay_right`. The same rules apply to `relay_top` and `relay_bottom` in a horizontal gallery of vertical columns. All four flags default to false. Sibling strips in a scroll document can reach these edges independently because they do not drive a legacy bar.
 
-1. In `_prepare_viewport` a non-horizontal viewport writes its received sidebar widths to the document. Ordinary children such as buttons stay in the readable region. A strip that reaches the same side can draw through it.
-2. A horizontal scroller takes the side itself and passes zero to its document. A nested child must not subtract the same sidebar again.
-3. In `update_insets` read each marked side from the current parent. Write zero for a missing or no-longer-marked side. Apply the native top and bottom deduction and then refresh. On leaving relay mode clear the left offset and use the inherited method to restore the normal deductions.
+1. A vertical viewport passes the sidebar width to its document. Buttons stay in the readable region. A strip reaching the same side can extend through it.
+2. A horizontal strip consumes that side. Its document cannot pass the same inset on again.
+3. Each layout replaces the previous relay flags. When UIKit changes the adjusted insets, `update_insets` reads the marked edges from the parent and deducts native adjustments on the other axes.
 4. In `content_refreshed` the relay document has full viewport width. Only UIKit's adjusted sides determine the scrollable width. Height is the available document height, enlarged to the content height when vertical scrolling requires it.
 
 ```text
@@ -140,7 +140,7 @@ document origin x = -adjusted.left
 
 If the native adjustment is zero, the document starts at zero and scroll width is 1,032. If UIKit contributes 330 pt on the left, the origin is −330 and scroll width is 702. The logical sidebar is 330 in both examples. This prevents an unwanted extra sidebar of horizontal travel while keeping the drawing surface full width.
 
-**Revision boundary.** In this PageEntry revision `content_refreshed` captures the adjusted inset before assigning `contentSize` and uses that snapshot for the frame. The [Sidebar correction at 2572657](https://github.com/johnzhou721/togax-frost/commit/257265768f3daf3b6a8f44d3024daeacf710d7c0) reads the left inset again immediately after the write. UIKit can change it synchronously as scrollability changes. Carry that ordering when integrating the two branches. A stable logical sidebar value cannot substitute for the live native measurement.
+`content_refreshed` reads the adjusted inset again after setting `contentSize`. UIKit can change it synchronously as scrollability changes. Using the earlier value for the document origin made content jump during sidebar resizing.
 
 ## Adding a scaffold
 
