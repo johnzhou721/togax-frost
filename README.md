@@ -79,7 +79,7 @@ RenderCanvas is a Toga Canvas with an optional pixel size for image export. Pass
 
 ## Top bleed on iOS
 
-Use a PageEntry scaffold to start the whole page behind the navigation or status bar, including static content. The default is `False`. This is independent of Liquid Glass and bar visibility.
+Use a PageEntry scaffold to start the whole page behind the navigation or status bar, including static content. The default is `False`.
 
 ```python
 from togax_frost import page_entry
@@ -89,6 +89,8 @@ window.content = stack
 ```
 
 Set `stack.bleed_top` at runtime to change the default for the root and all inheriting details. Set `page_entry.DetailContainer(..., detail_bleed_top=False)` to reserve space on its pushed page, `True` to bleed or `None` to follow the scaffold. Each push resolves independently, including nested pushes.
+
+On iOS 18 a bleeding page with a visible navigation bar gets a noninteractive gradient beneath UIKit’s material. It follows the system appearance and fades over 48 points below the bar. It stays in place while scrolling, including when an embedded scroll view cannot drive the native material. Such a viewport remains below the bar. A hidden root bar suppresses bleed without discarding the preference inherited by pushed pages. The same policy applies to the legacy compatibility design. Liquid Glass uses native appearance and still permits hidden-root bleed.
 
 Use PageEntry scroll and detail containers along the top edge. A vertical PageEntry scroll view compensates for the top adjustment in its document layout. DetailedList and WebView retain UIKit's automatic content adjustment. Keep important text and controls clear of system bars. Other platforms fall back to Toga's ordinary scaffold.
 
