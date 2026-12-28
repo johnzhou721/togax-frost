@@ -1,8 +1,9 @@
+from pathlib import Path
+
 import toga
-from toga.constants import COLUMN, ROW
+from toga.constants import COLUMN, DECORATIVE, ROW
 from togax_frost import page_entry as widgets
 
-from .artwork import illustrated_scroll
 from .page_entry import SplitScaffold
 
 PALETTES = (
@@ -11,6 +12,11 @@ PALETTES = (
     ("Dusk", ("#4338CA", "#7E22CE", "#A21CAF", "#BE185D")),
     ("Clay", ("#9A3412", "#C2410C", "#DC2626", "#9F1239")),
 )
+
+
+def header(name):
+    path = Path(__file__).parent / "art" / f"{name.lower()}.jpg"
+    return toga.ImageView(toga.Image(path), height=196, alt_label=DECORATIVE)
 
 
 def star(widget, row, **kwargs):
@@ -73,8 +79,9 @@ def show_study(widget, selection, **kwargs):
         ),
     )
     # Both axes belong to one scroll view on the pushed page.
-    widget.detail = illustrated_scroll(
-        name, toga.Box(direction=COLUMN, children=rows), horizontal=True
+    widget.detail = widgets.ScrollContainer(
+        content=toga.Box(direction=COLUMN, children=[header(name), *rows]),
+        horizontal=True,
     )
 
 
@@ -92,9 +99,9 @@ def show_swatches(widget, selection, **kwargs):
 
 def collection(toggle, bar_button, gallery_bleed):
     # At the root a vertical scroller relays sidebar coverage to horizontal rows.
-    gallery = toga.Box(direction=COLUMN)
+    gallery = toga.Box(direction=COLUMN, children=[header("gallery")])
     library = widgets.DetailContainer(
-        context=illustrated_scroll("gallery", gallery, horizontal=False),
+        context=widgets.ScrollContainer(content=gallery, horizontal=False),
         on_show_detail=show_study,
     )
     for row in range(12):

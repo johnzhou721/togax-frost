@@ -25,7 +25,7 @@ Start phones in portrait. For the orientation checks below, glance at both lands
 2. Below Open Coast study, tap **Disable sidebar**. Library navigation should disappear. Open Coast study, pan, rotate or resize and go back once. Check both landscape edges for a blank sidebar strip.
 3. Tap **Enable sidebar**. Verify Library works. Open Coast swatches and go back. Star and Unstar an Orchard row. Reverse a partial swipe. Check for unintended selection or a stuck highlight. Dismiss actions before resizing.
 4. With Sidebar enabled, tap **Hide navigation bar**. Check the gallery stays visible without a title-sized gap. Open Coast study and go Back. The study shows its bar and the gallery hides it again. Disable Sidebar, rotate or resize, then open Coast swatches and go Back. The same rule applies. Tap **Show navigation bar** and re-enable Sidebar. Check for one title and working Library navigation.
-5. Turn on **Gallery top bleed**. Open Coast study, turn on **Study top bleed** below row 02, then go Back. The gallery should still bleed. Check title contrast over the art and pan a study sideways. The painting should stay framed. Open Orchard and check it starts inset. Disable Sidebar and reopen Coast. Check Coast still bleeds. Turn both switches off and confirm normal spacing.
+5. Turn on **Gallery top bleed**. Open Coast study, turn on **Study top bleed** below row 02, then go Back. The gallery should still bleed. Check title contrast over the art and pan a study sideways. The painting should move with the grid while the navigation scrim stays fixed. Open Orchard and check it starts inset. Disable Sidebar and reopen Coast. Check Coast still bleeds. Turn both switches off and confirm normal spacing.
 
 ## Frost PageEntry
 

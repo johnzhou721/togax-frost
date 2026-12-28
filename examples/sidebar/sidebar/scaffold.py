@@ -78,7 +78,7 @@ class LibrarySplitViewController(ObjCClass("UISplitViewController")):
         return SECONDARY
 
 
-class SplitView:
+class SplitScaffoldImpl:
     def __init__(self, interface):
         self.interface = interface
         self._column_state = None
@@ -244,7 +244,7 @@ class SplitScaffold(BaseScaffold):
         self.content = content
 
     def _create(self):
-        return SplitView(self)
+        return SplitScaffoldImpl(self)
 
     @property
     def content(self):

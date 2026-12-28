@@ -7,7 +7,7 @@ cd examples/sidebar
 briefcase run iOS -u -r
 ```
 
-The split view has one selected library item. Each column has its own navigation controller. UIKit manages collapse and expansion. The [scaffold](sidebar/scaffold.py) and its [PageEntry patch](sidebar/page_entry.py) live entirely in this example. The scaffold owns navigation and measures the normal top inset. The demo imports the PageEntry subclass to add sidebar underlap, per-page bleed and scrim handling without mutating the base classes.
+The split view has one selected library item. Each column has its own navigation controller. UIKit manages collapse and expansion. The [scaffold](sidebar/scaffold.py) and its [PageEntry patch](sidebar/page_entry.py) live entirely in this example. The scaffold owns navigation and measures the normal top inset. Importing the PageEntry adapter patches the base measurement method to support sidebar underlap. The demo uses its SplitScaffold subclass to opt into top bleed and scrim handling.
 
 Tap **Disable sidebar** below **Open Coast study** to use a single PageEntry stack. Tap **Enable sidebar** to restore split navigation. Each mode keeps its own gallery, scroll position and starred rows. The native Library button only reveals or hides the primary column while split navigation is enabled.
 
@@ -37,7 +37,7 @@ For a plain iPad window with the root bar hidden, rounded corners can contribute
 
 ## Header artwork
 
-The gallery and studies include public-domain JPEGs from The Metropolitan Museum of Art. They load offline. The header scrolls vertically with the content and stays framed in the viewport while you pan a study horizontally.
+The gallery and studies include public-domain JPEGs from The Metropolitan Museum of Art. They load offline. Each header is a regular Toga ImageView in the document and scrolls with its content on both axes.
 
 | Header | Artist | Met collection record |
 | --- | --- | --- |
