@@ -4,6 +4,12 @@ Frost supplies optional Toga widgets. PageEntry lets a native scrolling surface 
 
 This guide describes [PageEntry at b6b68d3](https://github.com/johnzhou721/togax-frost/tree/b6b68d3585030403c53f185e898ffcd672c38766) with [the Toga fork at 12f592f0a](https://github.com/johnzhou721/toga/tree/12f592f0a932a362b7bf1f02fdb88c2feebffd3f). The [Sidebar example](https://github.com/johnzhou721/togax-frost/tree/257265768f3daf3b6a8f44d3024daeacf710d7c0/examples/sidebar) is on a separate branch. Its split scaffold and one later document positioning correction are identified below.
 
+## Top bleed and the legacy navigation scrim
+
+1. The scaffold measures the normal inset. [Bleed policy](src/togax_frost/page_entry/ios/scaffolds/appearance.py) resolves the detail override, saves that measurement and sets the layout inset to zero for a bleeding page. A hidden legacy root retains its normal inset.
+2. [Edge tracking](src/togax_frost/page_entry/ios/container.py) identifies the vertical viewport that actually reaches the top. The scroll document compensates for UIKit's adjusted inset once. Embedded legacy viewports stay below the bar.
+3. The [scrim](src/togax_frost/page_entry/ios/scrim.py) belongs to the page, directly below navigation chrome. Only its mask changes with vertical distance from rest. The active viewport forwards both Toga delegate callbacks. Releasing that edge restores Toga's delegate and the full gradient.
+
 ## Where to make a change
 
 | Concern | Code and responsibility |

@@ -1,5 +1,3 @@
-from weakref import ref
-
 from rubicon.objc import CGRectMake, NSMakeSize
 
 from toga_iOS.widgets import (
@@ -11,7 +9,6 @@ from toga_iOS.widgets import (
 from togax_frost.libs.ios import supports_liquid_glass
 
 from .base import _NavigationEdge
-from .scaffolds.appearance import place_scrim
 
 
 class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
@@ -49,18 +46,6 @@ class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
 
 class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
     _track_bleeding_scroll = True
-    _scrim_page = None
-
-    def _release_scrim(self):
-        page = self._scrim_page() if self._scrim_page else None
-        self._scrim_page = None
-        if page and page.scrim_owner and page.scrim_owner() is self:
-            page.scrim_owner = None
-            place_scrim(page)
-
-    def _stop_tracking(self):
-        self._release_scrim()
-        super()._stop_tracking()
 
     @property
     def scroll_vertical(self):
@@ -74,19 +59,6 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         return sidebar and not self.scroll_horizontal and supports_liquid_glass()
 
     def _prepare_viewport(self, top, bottom, left, right, page):
-        if self._scrim_page and self._scrim_page() is not page:
-            self._release_scrim()
-        if (
-            self._bleed_top
-            and self.scroll_vertical
-            and getattr(page, "top_scrim", None)
-        ):
-            self._scrim_page = ref(page)
-            page.scrim_owner = ref(self)
-            place_scrim(page)
-        else:
-            self._release_scrim()
-
         # Horizontal scrollers consume the sidebar instead of passing it on.
         if self.scroll_horizontal:
             left = right = 0
@@ -117,8 +89,6 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             document.top_inset = 0
 
     def update_insets(self):
-        if self._scrim_page:
-            place_scrim(self._scrim_page())
         self._update_document_top()
         document = self.document_container
         if not (document.left_is_sidebar or document.right_is_sidebar):

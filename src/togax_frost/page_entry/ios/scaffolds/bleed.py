@@ -29,12 +29,9 @@ class Scaffold(TogaScaffold):
         return page
 
     def pushed_native_layout(self, container):
-        detail = getattr(container, "detail_container", None)
-        override = detail.detail_bleed_top if detail is not None else None
-        bleed = self.interface.bleed_top if override is None else override
         bar = self.nav_controller.navigationBar.frame
         container.top_inset = bar.origin.y + bar.size.height
-        if apply_bleed(container, bleed):
+        if apply_bleed(container, self.interface.bleed_top):
             container.last_refreshed_size = None
         if not container.bleed_top:
             return super().pushed_native_layout(container)
