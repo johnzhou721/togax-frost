@@ -30,7 +30,10 @@ def update_insets(self, page):
     safe = page.native.safeAreaInsets
     if page.allow_top_blur:
         frame = self.secondary.navigationBar.frame
-        page.top_inset = frame.origin.y + frame.size.height
+        # In a collapsed split UIKit can park the secondary bar offscreen.
+        # The page safe area still reflects the visible navigation stack.
+        bar_bottom = frame.origin.y + frame.size.height
+        page.top_inset = bar_bottom if bar_bottom > 0 else safe.top
     else:
         page.top_inset = 0
         window = self.interface.window
