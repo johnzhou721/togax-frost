@@ -16,7 +16,7 @@ def apply_bleed(scaffold, page):
 
     page.scaffold_page = page
     page.original_top_inset = page.top_inset
-    page.bleed_top = bool(bleed and not (legacy and hidden_root))
+    page.bleed_top = bool(bleed and not hidden_root)
     page.allow_top_blur = not hidden_root and not page.bleed_top
     if page.bleed_top:
         page.top_inset = 0

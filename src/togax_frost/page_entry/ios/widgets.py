@@ -56,6 +56,8 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         return self.interface.horizontal
 
     def set_bounds(self, x, y, width, height):
+        """make sure bleed_top with legacy scrolling and partial viewport
+        is correct"""
         # Only untracked legacy scrollers need protection below the bar.
         container = self.container
         if (
