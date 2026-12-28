@@ -37,7 +37,7 @@ def _layout_scrim(page):
             page.top_scrim = None
         return
 
-    # Static and embedded layouts keep the full gradient behind the bar.
+    # The gradient starts fully visible until a tracked scroller moves.
     if page.top_scrim is None:
         page.top_scrim = NavigationScrim(page)
     page.top_scrim.resize(page.native.bounds.size.width, page.original_top_inset)

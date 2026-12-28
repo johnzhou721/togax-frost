@@ -69,7 +69,7 @@ def track_scroll_view(self, widget, *, top=0, bottom=0, left=0, right=0):
         if scrim and scrim.scroll_view == view and NSDirectionalRectEdgeTop in removed:
             scrim.track(None)
 
-    if top and self.top_scrim and widget._bleed_top and widget._track_bleeding_scroll:
+    if top and self.top_scrim and widget._track_bleeding_scroll:
         self.top_scrim.track(view)
 
     added = edges - old_edges if previous is self else edges
