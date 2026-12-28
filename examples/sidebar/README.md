@@ -22,3 +22,11 @@ Tap **Disable sidebar** below **Open Coast study** to use a single PageEntry sta
 7. Tap **Open Dusk study** and immediately narrow the window while the grid is still opening. The study should finish opening once. Also try opening a study while compact and immediately expanding. Expand again while going back. Check for a blank column, an extra Back step, a stale title or a crash. Repeat with a cancelled back swipe and a rapid reversal of the resize.
 
 The patch uses the secondary page’s actual safe area. If UIKit places the views side by side with no overlap, the page keeps its normal width. In a right-to-left layout the sidebar follows the leading edge.
+
+## Known bug in collapsed navigation on iOS 18
+
+Launch Sidebar on an iPhone 16 Pro running iOS 18.3 with the split enabled. The gallery could open blank because the secondary navigation bar ended 56⅓ points above its parent’s origin. Passing that negative inset to PageEntry triggered a layout assertion.
+
+Upstream Toga computes the visible bar’s bottom from its frame. This example diverges only when a page expects a navigation bar and the secondary bar ends at or above zero. It then uses the page’s top safe area as a workaround. The underlying bug remains open. A lasting fix should measure the bar that actually covers the page during collapse and expansion. We have reproduced this in the split example only.
+
+For a plain iPad window with the root bar hidden, rounded corners can contribute to the top safe area. Keep Toga’s status bar check there. Use the status bar height only if the safe area accommodates it, otherwise use zero. Pushed pages show their own navigation bar.

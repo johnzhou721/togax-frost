@@ -26,15 +26,18 @@ def sidebar_visible(split, traits):
 
 def update_insets(self, page):
     page.scaffold_page = page
-    page.allow_top_blur = page is not self.container or not self.navigation_bar_hidden
+    hidden_root = page is self.container and self.navigation_bar_hidden
+    page.allow_top_blur = not hidden_root
     safe = page.native.safeAreaInsets
-    if page.allow_top_blur:
+    if not hidden_root:
         frame = self.secondary.navigationBar.frame
-        # In a collapsed split UIKit can park the secondary bar offscreen.
-        # The page safe area still reflects the visible navigation stack.
+        # FIXME: Unlike upstream Toga, handle an offscreen secondary bar
+        # during collapse. See the Sidebar README for the iOS 18 repro.
         bar_bottom = frame.origin.y + frame.size.height
         page.top_inset = bar_bottom if bar_bottom > 0 else safe.top
     else:
+        # Keep upstream's hidden-bar rule. Rounded iPad window corners can
+        # contribute to safe.top even when the status bar is outside the window.
         page.top_inset = 0
         window = self.interface.window
         if window:
