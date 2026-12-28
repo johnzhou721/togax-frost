@@ -15,7 +15,7 @@ Start phones in portrait. For the orientation checks below, glance at both lands
 
 ## Frost Bleed
 
-1. Turn Scroll off. Toggle Bleed top with MainWindow on, then off. MainWindow off hides the root bar. The hidden root must reserve status space even with bleed requested. Show the bar again and check that bleed returns.
+1. Turn Scroll off. Toggle Bleed top with MainWindow on, then off. MainWindow off hides the root bar. Keep status space when the status bar overlaps the window. On Liquid Glass iPads only, permit bleed when the top safe-area inset is smaller than the status bar height. Show the bar again and check that bleed returns.
 2. Enable MainWindow, Scroll and Bleed. Toggle Fullscreen on, then off. Controls scroll after Band 02 only in fullscreen. On iOS 18, Band 01 should move behind the title in fullscreen and return below it when embedded. On 26 and 27 both top-aligned layouts can bleed. Tap the bottom button below Band 30 and return to 01. Check for extra blank travel after bounce settles. Turn MainWindow on and Bleed off. Normal spacing returns.
 3. Enable Fullscreen. Push **Inherit → Bleed → Inset**. Expect normal, under bar, normal. Rotate or resize. Cancel a Back swipe and then go back three times. Each page should recover its own spacing and position.
 
@@ -52,7 +52,7 @@ On each iOS 18 device, check these eight cases. Use light and dark appearance fo
 On each iOS 26 and 27 device, check only these two cases.
 
 1. With bleed enabled and a visible bar, check the native appearance while scrolling and returning to the top. No custom tint should appear.
-2. Hide the root bar. Check that the root reserves status space. Inherit should bleed on push and Inset should reserve space.
+2. Hide the root bar. Check that the root reserves status space unless the iPad window sits below the status bar. Inherit should bleed on push and Inset should reserve space.
 
 ## If anything fails
 
