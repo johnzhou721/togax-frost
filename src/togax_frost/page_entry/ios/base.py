@@ -96,7 +96,7 @@ class _NavigationEdge:
         ):
             # UIKit's content inset only protects the first row at rest.
             # Keep the entire ineligible viewport below the bar while scrolling.
-            reserve = min(height, max(0, page.bleed_bar_bottom - y))
+            reserve = min(height, max(0, page.original_top_inset - y))
             y += reserve
             height -= reserve
 

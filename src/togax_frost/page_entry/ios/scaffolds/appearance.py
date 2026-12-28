@@ -54,7 +54,7 @@ def place_scrim(page):
     if view.superview != host:
         host.addSubview(view)
     width = page.native.bounds.size.width
-    height = page.native.safeAreaInsets.top or page.bleed_bar_bottom
+    height = page.native.safeAreaInsets.top or page.original_top_inset
     size_changed = (view.bounds.size.width, view.bounds.size.height) != (width, height)
     if size_changed or (view.frame.origin.x, view.frame.origin.y) != (x, y):
         view.frame = CGRectMake(x, y, width, height)
@@ -73,16 +73,15 @@ def apply_bleed(page, requested, *, hidden_root=False):
     """Call after measuring the normal page inset, before caching layout size."""
     legacy = not supports_liquid_glass()
     enabled = bool(requested and not (legacy and hidden_root))
-    bar = 0 if hidden_root else max(0, page.top_inset)
-    changed = page.bleed_top != enabled or page.bleed_bar_bottom != bar
+    changed = page.bleed_top != enabled or page.original_top_inset != page.top_inset
     page.bleed_top = enabled
-    page.bleed_bar_bottom = bar
+    page.original_top_inset = page.top_inset
     if enabled:
         page.top_inset = 0
         page.allow_top_blur = False
 
     scrim = getattr(page, "top_scrim", None)
-    if not (legacy and enabled and bar):
+    if not (legacy and enabled and page.original_top_inset > 0):
         if scrim is not None:
             scrim.removeFromSuperview()
             page.top_scrim = None
