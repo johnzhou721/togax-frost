@@ -53,40 +53,43 @@ class _NavigationEdge:
     _bleed_top = False
     _track_bleeding_scroll = False
 
-    def set_bounds(self, x, y, width, height):
+    def _edge_insets(self, x, y, width, height):
+        """Measure the extensions permitted at each edge of this viewport."""
         container = self.container
         top = bottom = left = right = 0
-        page = container.scaffold_page if container is not None else None
-        # A page may bleed even when this child cannot extend under the bar.
-        # Clear a previous grant when the viewport becomes embedded or hidden.
-        self._bleed_top = False
-        if container and width > 0 and height > 0 and self._eligible():
-            self._bleed_top = container.bleed_top and y == 0
-            if self.scroll_vertical:
-                if container.allow_top_blur and y == 0:
-                    assert not container.bleed_top and container.top_inset >= 0
-                    top = container.top_inset
-                if container.allow_bottom_blur and y + height + 1 >= container.height:
-                    bottom = container.bottom_inset
-            if (
-                container.allow_left_blur
-                and x == 0
-                and (
-                    self.scroll_horizontal
-                    or self._relay_sidebar(container.left_is_sidebar)
-                )
-            ):
-                left = container.left_inset
-            if (
-                container.allow_right_blur
-                and x + width + 1 >= container.width
-                and (
-                    self.scroll_horizontal
-                    or self._relay_sidebar(container.right_is_sidebar)
-                )
-            ):
-                right = container.right_inset
+        if self.scroll_vertical:
+            if container.allow_top_blur and y == 0:
+                assert not container.bleed_top and container.top_inset >= 0
+                top = container.top_inset
+            if container.allow_bottom_blur and y + height + 1 >= container.height:
+                bottom = container.bottom_inset
+        if (
+            container.allow_left_blur
+            and x == 0
+            and (
+                self.scroll_horizontal or self._relay_sidebar(container.left_is_sidebar)
+            )
+        ):
+            left = container.left_inset
+        if (
+            container.allow_right_blur
+            and x + width + 1 >= container.width
+            and (
+                self.scroll_horizontal
+                or self._relay_sidebar(container.right_is_sidebar)
+            )
+        ):
+            right = container.right_inset
+        return top, bottom, left, right
 
+    def set_bounds(self, x, y, width, height):
+        container = self.container
+        page = container.scaffold_page if container is not None else None
+        eligible = bool(container and width > 0 and height > 0 and self._eligible())
+        self._bleed_top = eligible and container.bleed_top and y == 0
+        top = bottom = left = right = 0
+        if eligible:
+            top, bottom, left, right = self._edge_insets(x, y, width, height)
         elif (
             self._track_bleeding_scroll
             and self.scroll_vertical

@@ -17,6 +17,7 @@ from togax_frost.libs.uikit import (
 # Only the owning page points to itself. Contexts inherit the page reference.
 Container.scaffold_page = None
 Container.bleed_top = False
+Container.top_scrim = None
 Container.original_top_inset = 0
 Container.allow_top_blur = False
 Container.allow_bottom_blur = False
@@ -63,6 +64,13 @@ def track_scroll_view(self, widget, *, top=0, bottom=0, left=0, right=0):
         for edge in removed:
             if old_controller.contentScrollViewForEdge(edge) == view:
                 old_controller.setContentScrollView(None, forEdge=edge)
+
+        scrim = previous.top_scrim
+        if scrim and scrim.scroll_view == view and NSDirectionalRectEdgeTop in removed:
+            scrim.track(None)
+
+    if top and self.top_scrim and widget._track_bleeding_scroll:
+        self.top_scrim.track(view)
 
     added = edges - old_edges if previous is self else edges
     for edge in added:
