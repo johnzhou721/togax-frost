@@ -8,15 +8,13 @@ COLORS = ("#A0E8DF", "#73D4D9", "#53BCD6", "#86C3F4", "#ADC4FA")
 def bands(scroll):
     content = toga.Box(direction=COLUMN)
     for index in range(30 if scroll else 5):
-        content.add(
-            toga.Label(
-                f"Band {index + 1:02}",
-                text_align=CENTER,
-                color="#082D48",
-                background_color=COLORS[index % len(COLORS)],
-                **({"height": 88} if scroll else {"flex": 1}),
-            )
+        band = toga.Box(
+            direction=COLUMN,
+            background_color=COLORS[index % len(COLORS)],
+            **({"height": 88} if scroll else {"flex": 1}),
         )
+        band.add(toga.Label(f"Band {index + 1:02}", text_align=CENTER, color="#082D48"))
+        content.add(band)
     if scroll:
 
         def confirm(widget, **kwargs):
