@@ -25,12 +25,14 @@ def apply_bleed(page, default, *, hidden_root=False):
 
 
 def _layout_scrim(page):
+    # Remove an outdated scrim if no longer bleeding.
     if not page.bleed_top or page.original_top_inset <= 0:
         if page.top_scrim is not None:
             page.top_scrim.remove()
             page.top_scrim = None
         return
 
+    # Create a new scrim, and resize it appropriatealy.
     if page.top_scrim is None:
         page.top_scrim = NavigationScrim(page)
     height = page.native.safeAreaInsets.top or page.original_top_inset
