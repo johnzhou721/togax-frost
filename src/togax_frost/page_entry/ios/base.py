@@ -38,7 +38,9 @@ class _NavigationEdge:
         widget = self.interface
         if widget.style.visibility == HIDDEN or widget.style.display == NONE:
             return False
-        if supports_liquid_glass():
+        # Scroll documents only forward safe edges. Their sibling strips
+        # never compete to drive a legacy navigation bar.
+        if supports_liquid_glass() or self.container.scaffold_page is None:
             return True
 
         # Older bars need an unambiguous path through single-child boxes.
@@ -62,35 +64,24 @@ class _NavigationEdge:
         self._bleed_top = False
         if container and width > 0 and height > 0 and self._eligible():
             self._bleed_top = container.bleed_top and y == 0
-            if self.scroll_vertical:
-                if container.allow_top_blur and y == 0:
+            if container.allow_top_blur and y == 0:
+                if self.scroll_vertical or (self._can_relay and container.relay_top):
                     assert not container.bleed_top and container.top_inset >= 0
                     top = container.top_inset
-                if container.allow_bottom_blur and y + height + 1 >= container.height:
+            if container.allow_bottom_blur and y + height + 1 >= container.height:
+                if self.scroll_vertical or (self._can_relay and container.relay_bottom):
                     bottom = container.bottom_inset
-            if (
-                container.allow_left_blur
-                and x == 0
-                and (
-                    self.scroll_horizontal
-                    or self._relay_sidebar(container.left_is_sidebar)
-                )
-            ):
-                left = container.left_inset
-            if (
-                container.allow_right_blur
-                and x + width + 1 >= container.width
-                and (
-                    self.scroll_horizontal
-                    or self._relay_sidebar(container.right_is_sidebar)
-                )
-            ):
-                right = container.right_inset
+            if container.allow_left_blur and x == 0:
+                if self.scroll_horizontal or (self._can_relay and container.relay_left):
+                    left = container.left_inset
+            if container.allow_right_blur and x + width + 1 >= container.width:
+                if self.scroll_horizontal or (
+                    self._can_relay and container.relay_right
+                ):
+                    right = container.right_inset
 
         # A bleeding scroll view already fills the top edge. Keep UIKit's
         # scroll-edge appearance tracking without extending its frame again.
-        """basically saying that you should also track if you're bleeding and
-        stuff"""
         track_top = bool(top) or (
             self._track_bleeding_scroll and self._bleed_top and self.scroll_vertical
         )
@@ -106,8 +97,7 @@ class _NavigationEdge:
             x - left, y - top, width + left + right, height + top + bottom
         )
 
-    def _relay_sidebar(self, sidebar):
-        return False
+    _can_relay = False
 
     def _prepare_viewport(self, top, bottom, left, right, page):
         pass

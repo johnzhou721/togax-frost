@@ -35,7 +35,7 @@ Other platforms use the corresponding stock widget wherever Toga implements it. 
 
 ### Navigation and nesting
 
-On iOS, loading the PageEntry backend adds `allow_top_blur`, `allow_bottom_blur`, `allow_left_blur` and `allow_right_blur` to Toga containers. They default to false. PageEntry hooks the scaffold’s root and pushed layouts to enable top blur for visible navigation bars. Other owners can set the flags and corresponding insets on their own containers before layout. Only an edge marked `left_is_sidebar` or `right_is_sidebar` can pass through a vertical scroll viewport to a nested horizontal scroller.
+On iOS, loading the PageEntry backend adds `allow_top_blur`, `allow_bottom_blur`, `allow_left_blur` and `allow_right_blur` to Toga containers. They default to false. PageEntry hooks the scaffold’s root and pushed layouts to enable top blur for visible navigation bars. Other owners can set the flags and corresponding insets on their own containers before layout. Owners can also set `relay_top`, `relay_bottom`, `relay_left` or `relay_right` to let a scroll view pass that edge to its document when the corresponding axis does not scroll. Leave relay disabled for navigation bars and toolbars.
 
 PageEntry uses the **owning screen's** top inset. It adjusts only the native view's top and height, keeping the bottom edge and Pack layout unchanged. UIKit accounts for the covered area with adjusted content insets. Leave the top margin at zero to meet the bar. A header, spacer or positive top margin above the scroller keeps it below the bar.
 
