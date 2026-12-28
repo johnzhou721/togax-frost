@@ -20,15 +20,22 @@ class Scaffold(TogaScaffold):
         super().notify_resize(container)
 
     def push_detail(self, detail):
-        # Install the override before UIKit can synchronously lay out the
-        # incoming screen. Both pages can be laid out during interactive Back.
+        # Upstream Toga Scaffold.push creates the page with these callbacks.
         page = ControlledContainer(
             on_refresh=self.pushed_content_refreshed,
             on_native_layout=self.pushed_native_layout,
         )
+
+        # Frost sets the owning page and the source of detail_bleed_top before
+        # UIKit can lay out the incoming page. Interactive Back can lay out
+        # both pages, so each must resolve its own override. Use None in place
+        # of Toga's (0, 0) to force the first layout with the resolved inset.
         page.scaffold_page = page
         page.bleed_source = detail.interface
         page.last_refreshed_size = None
+
+        # Resume Toga's Scaffold.push, taking on_pop, widget and title directly
+        # from the detail as upstream DetailContainer.show_detail does.
         page.native.backgroundColor = UIColor.systemBackgroundColor()
         page.on_pop = detail.detail_hidden
         page.content = detail.interface.detail._impl
