@@ -47,10 +47,7 @@ def update_insets(self, page):
             if safe.top >= height:
                 page.top_inset = height
 
-    detail = getattr(page, "detail_container", None)
-    override = detail.detail_bleed_top if detail is not None else None
-    bleed = self.interface.bleed_top if override is None else override
-    if apply_bleed(page, bleed, hidden_root=hidden_root):
+    if apply_bleed(page, self.interface.bleed_top, hidden_root=hidden_root):
         page.last_refreshed_size = None
 
     # Only sidebar overlap belongs in Pack. UIKit handles display cutouts.

@@ -41,7 +41,7 @@ Open Color studies if needed. Choose plain **Open Dusk**, rotate or resize, and 
 On each iOS 18 device, check these eight cases. Use light and dark appearance for the first two.
 
 1. Static bleed with a visible bar. Check the adaptive tint, readable title and sharp content immediately below the bar.
-2. Fullscreen bleed. Scroll down, toggle bleed, then return to the top. Native material should clear and leave one scrim.
+2. Fullscreen bleed. Pan a study horizontally at the top. The gradient must still cover the full navigation bar. Pan diagonally and check that only vertical travel fades it. Return to the top at a different horizontal position and verify both edges. Scroll down, toggle bleed, then return to the top. Native material should clear and leave one scrim.
 3. Embedded scroll. Confirm the scrim remains and scrolling stays below the title.
 4. Hide the root bar with bleed enabled. Expect normal status spacing and no scrim. Restore the bar and check that the preference returns.
 5. From a hidden root, push Inherit, then Inset. Only the inheriting page should have a scrim.
