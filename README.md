@@ -95,3 +95,9 @@ On iOS 18 a bleeding page with a visible navigation bar gets a noninteractive bl
 Use PageEntry scroll and detail containers along the top edge. A vertical PageEntry scroll view compensates for the top adjustment in its document layout. DetailedList and WebView retain UIKit's automatic content adjustment. Keep important text and controls clear of system bars. Other platforms fall back to Toga's ordinary scaffold.
 
 See the [Bleed demo](examples/bleed/README.md).
+
+## Safe mode on iOS
+
+Use `togax_frost.Scaffold(content, safe_mode=True)` for a navigation stack that reserves all four safe edges on the root and on pushed pages. This is the Frost default. Set `scaffold.safe_mode = False` to keep only the original navigation and sidebar measurements. Plain Toga scaffolds are unchanged.
+
+An edge-touching Frost scroll view can extend its viewport through an inset. On a scrolling axis UIKit handles the offset. On the other axis the document keeps the inset for its children, so a nested strip can reach the same edge without moving neighboring controls. A navigation bar or toolbar stops this handoff. A sidebar permits it.

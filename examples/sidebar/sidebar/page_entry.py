@@ -6,6 +6,10 @@ from togax_frost.libs.ios import supports_liquid_glass
 from togax_frost.libs.uikit import UIUserInterfaceLayoutDirectionRightToLeft
 from togax_frost.page_entry import ios  # noqa: F401 - install standard page hooks
 from togax_frost.page_entry.ios.scaffolds.appearance import apply_bleed
+from togax_frost.page_entry.ios.scaffolds.safe_area import (
+    apply_safe_area,
+    restore_edges,
+)
 
 from .scaffold import (
     ONE_BESIDE_SECONDARY,
@@ -42,7 +46,7 @@ def _measure_page_with_edges(self, page):
     page.scaffold_page = page
     page.allow_top_blur = not (page is self.container and self.navigation_bar_hidden)
     safe = page.native.safeAreaInsets
-    # Only sidebar overlap belongs in Pack. UIKit handles display cutouts.
+    # The standard hook reserves only the visible sidebar.
     split = self.nav_controller
     visible = sidebar_visible(split, page.native.traitCollection)
     rtl = (
@@ -63,10 +67,13 @@ def _measure_page_with_edges(self, page):
 TogaSplitScaffoldImpl.measure_page = _measure_page_with_edges
 
 
-# Opt-in top bleed, layered on the same edge handling as the standard scaffold.
+# Only the Frost subclass opts into safe mode and top bleed.
 class SplitScaffoldImpl(TogaSplitScaffoldImpl):
     def measure_page(self, page):
+        restore_edges(page)
         super().measure_page(page)
+        if self.interface.safe_mode:
+            apply_safe_area(page)
         return apply_bleed(self, page)
 
     def push_detail(self, detail):
@@ -83,7 +90,19 @@ class SplitScaffoldImpl(TogaSplitScaffoldImpl):
 class SplitScaffold(TogaSplitScaffold):
     """Opt into per-page top bleed on the split scaffold."""
 
-    _bleed_top = False
+    def __init__(self, content=None, *, safe_mode=True, bleed_top=False):
+        self._safe_mode = bool(safe_mode)
+        self._bleed_top = bool(bleed_top)
+        super().__init__(content)
+
+    @property
+    def safe_mode(self):
+        return self._safe_mode
+
+    @safe_mode.setter
+    def safe_mode(self, value):
+        self._safe_mode = bool(value)
+        self._impl.layout_pages()
 
     @property
     def bleed_top(self):

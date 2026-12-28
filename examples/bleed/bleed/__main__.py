@@ -69,6 +69,9 @@ class Demo(toga.App):
         def change_bleed(widget, **kwargs):
             self.stack.bleed_top = widget.value
 
+        def change_safe_mode(widget, **kwargs):
+            self.stack.safe_mode = widget.value
+
         def push(override):
             def open_page(widget, **kwargs):
                 page.detail_bleed_top = override
@@ -88,8 +91,21 @@ class Demo(toga.App):
                 toga.Switch(
                     "MainWindow (off = Window)", value=True, on_change=change_window
                 ),
-                toga.Switch(
-                    "Bleed top", value=self.stack.bleed_top, on_change=change_bleed
+                toga.Box(
+                    direction=ROW,
+                    gap=12,
+                    children=[
+                        toga.Switch(
+                            "Bleed top",
+                            value=self.stack.bleed_top,
+                            on_change=change_bleed,
+                        ),
+                        toga.Switch(
+                            "Safe mode",
+                            value=self.stack.safe_mode,
+                            on_change=change_safe_mode,
+                        ),
+                    ],
                 ),
             )
         full = toga.Switch("Fullscreen", value=fullscreen, on_change=change_fullscreen)

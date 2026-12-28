@@ -34,16 +34,28 @@ def apply_bleed(scaffold, page):
     if hidden_root and bleed:
         bleed = not legacy and _below_status_bar(scaffold, page)
     page.bleed_top = bool(bleed)
-    page.allow_top_blur = not hidden_root and not page.bleed_top
     if page.bleed_top:
+        page.allow_top_blur = page.relay_top = False
         page.top_inset = 0
 
     if legacy:
         _layout_scrim(page)
 
-    if page.bleed_top:
-        return page.width, page.height, page.original_top_inset
-    return page.width, page.height
+    # Opposite edges can trade places without changing the usable size.
+    return (
+        page.width,
+        page.height,
+        page.original_top_inset,
+        page.bleed_top,
+        page.left_inset,
+        page.right_inset,
+        page.bottom_inset,
+        page.allow_top_blur,
+        page.relay_top,
+        page.relay_bottom,
+        page.relay_left,
+        page.relay_right,
+    )
 
 
 def _layout_scrim(page):

@@ -97,7 +97,7 @@ def show_swatches(widget, selection, **kwargs):
     widget.detail = swatches(selection.title)
 
 
-def collection(toggle, bar_button, gallery_bleed):
+def collection(toggle, bar_button, gallery_bleed, safe_mode):
     # At the root a vertical scroller relays sidebar coverage to horizontal rows.
     gallery = toga.Box(direction=COLUMN, children=[header("gallery")])
     library = widgets.DetailContainer(
@@ -123,6 +123,7 @@ def collection(toggle, bar_button, gallery_bleed):
                 toggle,
                 bar_button,
                 gallery_bleed,
+                safe_mode,
                 widgets.DetailContainer(
                     detail_bleed_top=False,
                     height=180,
@@ -143,16 +144,33 @@ class SidebarDemo(toga.App):
         self.bar_buttons = []
         self.study_bleed = {}
         self.gallery_switches = []
+        self.safe_switches = []
         self.split = SplitScaffold(
             collection(
                 toga.Button("Disable sidebar", on_press=self.toggle_sidebar),
                 self.bar_button(),
                 self.gallery_switch(),
+                self.safe_switch(),
             )
         )
         self.single = None
         self.main_window.content = self.split
         self.main_window.show()
+
+    def safe_switch(self):
+        def changed(switch, **kwargs):
+            self.main_window.scaffold.safe_mode = switch.value
+
+        switch = toga.Switch(
+            "Safe mode",
+            value=True,
+            on_change=changed,
+            margin_left=16,
+            margin_right=16,
+            height=44,
+        )
+        self.safe_switches.append(switch)
+        return switch
 
     def gallery_switch(self):
         def changed(switch, **kwargs):
@@ -195,12 +213,17 @@ class SidebarDemo(toga.App):
                     toga.Button("Enable sidebar", on_press=self.toggle_sidebar),
                     self.bar_button(),
                     self.gallery_switch(),
+                    self.safe_switch(),
                 )
             )
         current = self.main_window.scaffold
         target = self.single if current is self.split else self.split
+        target.safe_mode = current.safe_mode
         target.bleed_top = current.bleed_top
         self.main_window.content = target
+        for switch in self.safe_switches:
+            if switch.scaffold is target:
+                switch.value = target.safe_mode
         for switch in self.gallery_switches:
             if switch.scaffold is target:
                 switch.value = target.bleed_top

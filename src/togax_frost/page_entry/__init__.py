@@ -28,9 +28,23 @@ class Scaffold(_PageEntry, TogaScaffold):
 
     _entry_point = "Scaffold"
 
-    def __init__(self, content=None, *, bleed_top=False):
+    def __init__(self, content=None, *, bleed_top=False, safe_mode=True):
+        self._safe_mode = bool(safe_mode)
         self._bleed_top = bool(bleed_top)
         super().__init__(content)
+
+    @property
+    def safe_mode(self):
+        """Reserve the system safe area on root and pushed pages."""
+        return self._safe_mode
+
+    @safe_mode.setter
+    def safe_mode(self, value):
+        value = bool(value)
+        if value != self._safe_mode:
+            self._safe_mode = value
+            if hasattr(self._impl, "refresh_layout"):
+                self._impl.refresh_layout()
 
     @property
     def bleed_top(self):
@@ -42,8 +56,8 @@ class Scaffold(_PageEntry, TogaScaffold):
         value = bool(value)
         if value != self._bleed_top:
             self._bleed_top = value
-            if hasattr(self._impl, "refresh_bleed"):
-                self._impl.refresh_bleed()
+            if hasattr(self._impl, "refresh_layout"):
+                self._impl.refresh_layout()
 
 
 class ScrollContainer(_PageEntry, toga.ScrollContainer):
