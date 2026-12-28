@@ -56,30 +56,21 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         return self.interface.horizontal
 
     def set_bounds(self, x, y, width, height):
-        # Legacy embedded scrollers start below the bar. Move only their
-        # top edge so the last row stays above any controls below the view.
+        # Only untracked legacy scrollers need protection below the bar.
         container = self.container
-        if container and container.bleed_top and self.scroll_vertical:
+        if (
+            container
+            and container.bleed_top
+            and self.scroll_vertical
+            and not supports_liquid_glass()
+            and not self._eligible()
+        ):
             page = container.scaffold_page
-            if (
-                page
-                and page.top_scrim
-                and not self._fills_page(page, x, y, width, height)
-            ):
-                bottom = y + height
-                y = min(bottom, max(y, page.original_top_inset))
-                height = bottom - y
+            if page is not None:
+                overlap = min(height, max(0, page.original_top_inset - y))
+                y += overlap
+                height -= overlap
         super().set_bounds(x, y, width, height)
-
-    def _fills_page(self, page, x, y, width, height):
-        # Only the single-child path covering the page can drive the scrim.
-        return (
-            x == 0
-            and y == 0
-            and width + 1 >= page.width
-            and height + 1 >= page.height
-            and self._eligible()
-        )
 
     def _relay_sidebar(self, sidebar):
         return sidebar and not self.scroll_horizontal and supports_liquid_glass()
