@@ -8,22 +8,36 @@ from rubicon.objc.runtime import objc_id
 from toga_iOS.libs import UIColor, UIView
 from togax_frost.libs.ios import supports_liquid_glass
 
-FADE = 48
+SYSTEM_ULTRA_THIN_MATERIAL = 6
 
 
 def _new_scrim():
-    view = UIView.alloc().init()
+    effect = ObjCClass("UIBlurEffect").effectWithStyle(SYSTEM_ULTRA_THIN_MATERIAL)
+    view = ObjCClass("UIVisualEffectView").alloc().initWithEffect(effect)
     view.userInteractionEnabled = False
     view.isAccessibilityElement = False
-    # UIKit re-resolves the dynamic color when the page changes appearance.
-    view.backgroundColor = UIColor.systemBackgroundColor()
-    view.alpha = 0.65
-    mask = ObjCClass("CAGradientLayer").alloc().init()
+    # Keep the effect itself opaque. UIKit adapts both layers to appearance.
+    view.contentView.backgroundColor = (
+        UIColor.systemBackgroundColor().colorWithAlphaComponent(0.28)
+    )
+    view.layer.zPosition = 1
+    return view
+
+
+def _resize_scrim(view, width, height):
+    if (view.bounds.size.width, view.bounds.size.height) == (width, height):
+        return
+    view.frame = CGRectMake(0, 0, width, height)
+    # UIKit copies an effect view's mask. Reapply it only on size changes.
+    mask = UIView.alloc().initWithFrame(view.bounds)
+    gradient = ObjCClass("CAGradientLayer").alloc().init()
+    gradient.frame = mask.bounds
     opaque = ObjCInstance(cast(UIColor.blackColor.CGColor, objc_id))
     clear = ObjCInstance(cast(UIColor.clearColor.CGColor, objc_id))
-    mask.colors = [opaque, opaque, clear]
-    view.layer.mask = mask
-    return view
+    gradient.colors = [opaque, opaque, clear]
+    gradient.locations = [0.0, 0.75, 1.0]
+    mask.layer.addSublayer(gradient)
+    view.maskView = mask
 
 
 def apply_bleed(page, requested, *, hidden_root=False):
@@ -49,17 +63,7 @@ def apply_bleed(page, requested, *, hidden_root=False):
         scrim = page.top_scrim = _new_scrim()
         page.native.addSubview(scrim)
     # Above the page content, below UIKit's own navigation material.
-    scrim.layer.zPosition = 1
-    height = bar + FADE
-    scrim.frame = CGRectMake(0, 0, page.native.bounds.size.width, height)
-    mask = scrim.layer.mask
-    # Avoid an implicit Core Animation transition on each layout pass.
-    transaction = ObjCClass("CATransaction")
-    transaction.begin()
-    try:
-        transaction.setDisableActions(True)
-        mask.frame = scrim.bounds
-        mask.locations = [0.0, bar / height, 1.0]
-    finally:
-        transaction.commit()
+    _resize_scrim(
+        scrim, page.native.bounds.size.width, page.native.safeAreaInsets.top or bar
+    )
     return changed
