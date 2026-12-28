@@ -17,6 +17,7 @@ from togax_frost.libs.uikit import (
 # Only the owning page points to itself. Contexts inherit the page reference.
 Container.scaffold_page = None
 Container.bleed_top = False
+Container.bleed_bar_bottom = 0
 Container.allow_top_blur = False
 Container.allow_bottom_blur = False
 Container.allow_left_blur = False
