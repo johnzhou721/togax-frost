@@ -78,12 +78,13 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         # UIKit still shifts the resting offset by the adjusted top. Cancel
         # that shift in Pack only, once, at the first vertical viewport.
         document = self.document_container
-        document.top_inset = (
-            -self.native.adjustedContentInset.top
-            if self._bleed_top and self.scroll_vertical
-            else 0
-        )
-        assert not document.allow_top_blur or document.top_inset >= 0
+        if self._bleed_top and self.scroll_vertical:
+            assert not document.allow_top_blur
+            document.top_inset = -self.native.adjustedContentInset.top
+        elif document.top_inset < 0:
+            # Remove only Frost's previous compensation. Leave normal
+            # document insets and UIKit's automatic adjustment alone.
+            document.top_inset = 0
 
     def update_insets(self):
         self._update_document_top()
