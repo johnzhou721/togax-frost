@@ -23,14 +23,14 @@ class Scaffold(TogaScaffold):
             title=detail.interface.detail_title,
             on_pop=detail.detail_hidden,
         )
-        page.bleed_source = detail.interface
+        page.detail_container = detail.interface
         # UIKit may have laid out the page before push returned.
         page.native.setNeedsLayout()
         return page
 
     def pushed_native_layout(self, container):
-        source = getattr(container, "bleed_source", None)
-        override = source.detail_bleed_top if source is not None else None
+        detail = getattr(container, "detail_container", None)
+        override = detail.detail_bleed_top if detail is not None else None
         bleed = self.interface.bleed_top if override is None else override
         bar = self.nav_controller.navigationBar.frame
         container.top_inset = bar.origin.y + bar.size.height
