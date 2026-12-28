@@ -89,6 +89,8 @@ class _NavigationEdge:
 
         # A bleeding scroll view already fills the top edge. Keep UIKit's
         # scroll-edge appearance tracking without extending its frame again.
+        """basically saying that you should also track if you're bleeding and
+        stuff"""
         track_top = bool(top) or (
             self._track_bleeding_scroll and self._bleed_top and self.scroll_vertical
         )
