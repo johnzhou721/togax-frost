@@ -2,9 +2,8 @@ import toga
 from toga.constants import COLUMN, ROW
 from togax_frost import page_entry as widgets
 
-from . import page_entry  # noqa: F401 - install this demo's sidebar patch
 from .artwork import illustrated_scroll
-from .scaffold import SplitScaffold
+from .page_entry import SplitScaffold
 
 PALETTES = (
     ("Coast", ("#075985", "#0284C7", "#06B6D4", "#0D9488")),

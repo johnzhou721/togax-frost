@@ -134,13 +134,31 @@ class SplitView:
             if 0 < page.width < layout.min_width or 0 < page.height < layout.min_height:
                 print(f"Sidebar content exceeds size {(page.width, page.height)}")
 
-    def update_insets(self, page):
-        # The PageEntry adapter supplies the page's navigation insets.
-        pass
+    def measure_page(self, page):
+        """Apply navigation insets before measuring the usable page size."""
+        hidden_root = page is self.container and self.navigation_bar_hidden
+        safe = page.native.safeAreaInsets
+        if not hidden_root:
+            frame = self.secondary.navigationBar.frame
+            # FIXME: Unlike upstream Toga, handle an offscreen secondary bar
+            # during collapse. See the Sidebar README for the iOS 18 repro.
+            bar_bottom = frame.origin.y + frame.size.height
+            page.top_inset = bar_bottom if bar_bottom > 0 else safe.top
+        else:
+            # Keep upstream's hidden-bar rule. Rounded iPad window corners can
+            # contribute to safe.top even when the status bar is outside the window.
+            page.top_inset = 0
+            window = self.interface.window
+            if window:
+                manager = window._impl.native.windowScene.statusBarManager
+                height = manager.statusBarFrame.size.height
+                if safe.top >= height:
+                    page.top_inset = height
+
+        return page.width, page.height
 
     def on_native_layout(self, page):
-        self.update_insets(page)
-        size = (page.width, page.height)
+        size = self.measure_page(page)
         if page.content is None or size == page.last_refreshed_size:
             return
         page.last_refreshed_size = size
@@ -183,23 +201,13 @@ class SplitView:
         if self.container.content is not None:
             self.container.content.interface.refresh()
 
-    def push_detail(self, detail):
-        source = detail.interface
-        return self.push(
-            source.detail._impl,
-            source.detail_title,
-            detail.detail_hidden,
-            source=source,
-        )
-
-    def push(self, widget, title, on_pop, *, source=None):
+    def push(self, widget, title, on_pop):
         self.drop_popped_containers()
         page = self.current_container
         if page is not self.container and page.content is widget:
             return page
         page = self.create_page()
         page.native.backgroundColor = UIColor.systemBackgroundColor()
-        page.detail_container = source
         page.on_pop = on_pop
         page.controller.title = title
         page.content = widget
@@ -232,18 +240,8 @@ class SplitScaffold(BaseScaffold):
 
     def __init__(self, content=None):
         self._content = None
-        self._bleed_top = False
         super().__init__()
         self.content = content
-
-    @property
-    def bleed_top(self):
-        return self._bleed_top
-
-    @bleed_top.setter
-    def bleed_top(self, value):
-        self._bleed_top = bool(value)
-        self._impl.layout_pages()
 
     def _create(self):
         return SplitView(self)

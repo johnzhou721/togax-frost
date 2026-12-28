@@ -5,7 +5,12 @@ from togax_frost.libs.uikit import UIUserInterfaceLayoutDirectionRightToLeft
 from togax_frost.page_entry import ios  # noqa: F401 - install standard page hooks
 from togax_frost.page_entry.ios.scaffolds.appearance import apply_bleed
 
-from .scaffold import ONE_BESIDE_SECONDARY, PRIMARY, SplitView
+from .scaffold import (
+    ONE_BESIDE_SECONDARY,
+    PRIMARY,
+    SplitScaffold as TogaSplitScaffold,
+    SplitView as TogaSplitView,
+)
 
 # UIUserInterfaceSizeClassRegular and UISplitViewControllerLayoutEnvironmentExpanded.
 REGULAR = 2
@@ -25,46 +30,53 @@ def sidebar_visible(split, traits):
     )
 
 
-def update_insets(self, page):
-    page.scaffold_page = page
-    hidden_root = page is self.container and self.navigation_bar_hidden
-    page.allow_top_blur = not hidden_root
-    safe = page.native.safeAreaInsets
-    if not hidden_root:
-        frame = self.secondary.navigationBar.frame
-        # FIXME: Unlike upstream Toga, handle an offscreen secondary bar
-        # during collapse. See the Sidebar README for the iOS 18 repro.
-        bar_bottom = frame.origin.y + frame.size.height
-        page.top_inset = bar_bottom if bar_bottom > 0 else safe.top
-    else:
-        # Keep upstream's hidden-bar rule. Rounded iPad window corners can
-        # contribute to safe.top even when the status bar is outside the window.
-        page.top_inset = 0
-        window = self.interface.window
-        if window:
-            manager = window._impl.native.windowScene.statusBarManager
-            height = manager.statusBarFrame.size.height
-            if safe.top >= height:
-                page.top_inset = height
+class SplitView(TogaSplitView):
+    """Add PageEntry edge permissions to the secondary column."""
 
-    if apply_bleed(page, self.interface.bleed_top, hidden_root=hidden_root):
-        page.last_refreshed_size = None
+    def push_detail(self, detail):
+        page = self.push(
+            detail.interface.detail._impl,
+            detail.interface.detail_title,
+            detail.detail_hidden,
+        )
+        page.detail_container = detail.interface
+        page.native.setNeedsLayout()
+        return page
 
-    # Only sidebar overlap belongs in Pack. UIKit handles display cutouts.
-    split = self.nav_controller
-    visible = sidebar_visible(split, page.native.traitCollection)
-    rtl = (
-        split.view.effectiveUserInterfaceLayoutDirection
-        == UIUserInterfaceLayoutDirectionRightToLeft
-    )
-    page.left_inset = safe.left if visible and not rtl else 0
-    page.right_inset = safe.right if visible and rtl else 0
-    left = page.left_inset > 0
-    right = page.right_inset > 0
-    if (page.allow_left_blur, page.allow_right_blur) != (left, right):
-        page.last_refreshed_size = None
-    page.allow_left_blur = page.left_is_sidebar = left
-    page.allow_right_blur = page.right_is_sidebar = right
+    def measure_page(self, page):
+        super().measure_page(page)
+        safe = page.native.safeAreaInsets
+        # Only sidebar overlap belongs in Pack. UIKit handles display cutouts.
+        split = self.nav_controller
+        visible = sidebar_visible(split, page.native.traitCollection)
+        rtl = (
+            split.view.effectiveUserInterfaceLayoutDirection
+            == UIUserInterfaceLayoutDirectionRightToLeft
+        )
+        page.left_inset = safe.left if visible and not rtl else 0
+        page.right_inset = safe.right if visible and rtl else 0
+        left = page.left_inset > 0
+        right = page.right_inset > 0
+        if (page.allow_left_blur, page.allow_right_blur) != (left, right):
+            page.last_refreshed_size = None
+        page.allow_left_blur = page.left_is_sidebar = left
+        page.allow_right_blur = page.right_is_sidebar = right
+        return apply_bleed(self, page)
 
 
-SplitView.update_insets = update_insets
+class SplitScaffold(TogaSplitScaffold):
+    """Opt into bleed without changing the standard split scaffold."""
+
+    _bleed_top = False
+
+    @property
+    def bleed_top(self):
+        return self._bleed_top
+
+    @bleed_top.setter
+    def bleed_top(self, value):
+        self._bleed_top = bool(value)
+        self._impl.layout_pages()
+
+    def _create(self):
+        return SplitView(self)
