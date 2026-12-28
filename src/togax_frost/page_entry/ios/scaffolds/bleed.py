@@ -1,4 +1,11 @@
-"""Top bleed for the standard iOS navigation stack."""
+"""Top bleed for the standard iOS navigation stack.
+
+Toga caches (width, height) in last_refreshed_size. Only a pushed page with
+bleed enabled adds a third value, original_top_inset. Its layout starts at
+zero, so a change in bar height can leave both dimensions unchanged while
+the scroll document still needs a new offset. The cache is compared as a
+whole. Non-bleeding pages use Toga's two-value cache.
+"""
 
 from toga_iOS.scaffolds.base import Scaffold as TogaScaffold
 

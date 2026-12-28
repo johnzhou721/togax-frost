@@ -94,11 +94,13 @@ class _NavigationEdge:
             and container.bleed_top
             and not supports_liquid_glass()
         ):
-            # UIKit's content inset only protects the first row at rest.
-            # Keep the entire ineligible viewport below the bar while scrolling.
-            reserve = min(height, max(0, page.original_top_inset - y))
-            y += reserve
-            height -= reserve
+            # On legacy iOS an embedded scroller cannot drive the bar's
+            # material. A content inset would scroll away with the first row.
+            # Clip the viewport to the bar's bottom, keeping its lower edge
+            # fixed so the last row and any controls below it stay reachable.
+            overlap = min(height, max(0, page.original_top_inset - y))
+            y += overlap
+            height -= overlap
 
         # A bleeding scroll view already fills the top edge. Keep UIKit's
         # scroll-edge appearance tracking without extending its frame again.

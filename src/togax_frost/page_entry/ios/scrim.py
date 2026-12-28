@@ -1,15 +1,17 @@
 """A fixed legacy navigation backdrop. Only its mask responds to scrolling."""
 
-from ctypes import cast
+from ctypes import c_bool, cast
 from functools import cache
 
 from rubicon.objc import (
+    SEL,
     CGRectMake,
     NSObject,
     ObjCClass,
     ObjCInstance,
     objc_method,
     objc_property,
+    send_super,
 )
 from rubicon.objc.runtime import objc_id
 
@@ -44,20 +46,49 @@ def _scrim_colors():
 
 
 class FrostScrimDelegate(NSObject):
-    """Relay TogaScrollView's two delegate callbacks while a scrim is active."""
+    """Observe vertical movement and forward UIKit's delegate calls unchanged."""
 
     scrim = objc_property(object, weak=True)
+    original = objc_property(weak=True)
+
+    @objc_method
+    def respondsToSelector_(self, selector: SEL) -> bool:
+        # UIKit asks about optional callbacks when the delegate is installed.
+        if send_super(
+            __class__,
+            self,
+            "respondsToSelector:",
+            selector,
+            restype=c_bool,
+            argtypes=[SEL],
+        ):
+            return True
+        original = self.original
+        return original is not None and original.respondsToSelector(selector)
+
+    @objc_method
+    def forwardingTargetForSelector_(self, selector: SEL):
+        return self.original
 
     @objc_method
     def scrollViewDidScroll_(self, scrollView) -> None:
-        if self.scrim is not None:
-            self.scrim.update_fade()
-        scrollView.scrollViewDidScroll(scrollView)
+        scrim = self.scrim
+        if scrim is not None:
+            scrim.update_fade()
+        original = self.original
+        if original is not None and original.respondsToSelector(
+            SEL("scrollViewDidScroll:")
+        ):
+            original.scrollViewDidScroll(scrollView)
 
     @objc_method
     def scrollViewDidChangeAdjustedContentInset_(self, scrollView) -> None:
+        original = self.original
+        if original is not None and original.respondsToSelector(
+            SEL("scrollViewDidChangeAdjustedContentInset:")
+        ):
+            original.scrollViewDidChangeAdjustedContentInset(scrollView)
         scrim = self.scrim
-        scrollView.scrollViewDidChangeAdjustedContentInset(scrollView)
         if scrim is not None:
             scrim.update_fade()
 
@@ -90,9 +121,11 @@ class NavigationScrim:
         if view == self.scroll_view:
             return
         if self.scroll_view is not None and self.scroll_view.delegate == self.delegate:
-            self.scroll_view.delegate = self.scroll_view
+            self.scroll_view.delegate = self.delegate.original
+        self.delegate.original = None
         self.scroll_view = view
         if view is not None:
+            self.delegate.original = view.delegate
             view.delegate = self.delegate
         self.update_fade()
 
