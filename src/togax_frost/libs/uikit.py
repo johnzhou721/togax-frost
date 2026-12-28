@@ -10,6 +10,7 @@ NSDirectionalRectEdgeTop = 1
 NSDirectionalRectEdgeLeading = 2
 NSDirectionalRectEdgeBottom = 4
 NSDirectionalRectEdgeTrailing = 8
+UIUserInterfaceIdiomPad = 1
 UIUserInterfaceLayoutDirectionRightToLeft = 1
 
 __all__ = [
@@ -19,5 +20,6 @@ __all__ = [
     "NSDirectionalRectEdgeTop",
     "NSDirectionalRectEdgeTrailing",
     "UIDevice",
+    "UIUserInterfaceIdiomPad",
     "UIUserInterfaceLayoutDirectionRightToLeft",
 ]
