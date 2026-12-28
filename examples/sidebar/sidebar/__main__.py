@@ -73,7 +73,7 @@ def show_swatches(widget, selection, **kwargs):
     widget.detail = swatches(selection.title)
 
 
-def collection(toggle):
+def collection(toggle, bar_button):
     # At the root a vertical scroller relays sidebar coverage to horizontal rows.
     gallery = toga.Box(direction=COLUMN)
     library = widgets.DetailContainer(
@@ -97,6 +97,7 @@ def collection(toggle):
         if row == 0:
             gallery.add(
                 toggle,
+                bar_button,
                 widgets.DetailContainer(
                     height=180,
                     context=detailed_list(
@@ -113,19 +114,44 @@ def collection(toggle):
 class SidebarDemo(toga.App):
     def startup(self):
         self.main_window = toga.MainWindow(title="Color studies")
+        self.bar_buttons = []
         self.split = SplitScaffold(
-            collection(toga.Button("Disable sidebar", on_press=self.toggle_sidebar))
+            collection(
+                toga.Button("Disable sidebar", on_press=self.toggle_sidebar),
+                self.bar_button(),
+            )
         )
         self.single = None
         self.main_window.content = self.split
         self.main_window.show()
+
+    def bar_button(self):
+        button = toga.Button(self.bar_label(), on_press=self.toggle_bar)
+        self.bar_buttons.append(button)
+        return button
+
+    def bar_label(self):
+        if self.main_window._impl._navigation_bar_hidden:
+            return "Show navigation bar"
+        return "Hide navigation bar"
+
+    def toggle_bar(self, widget, **kwargs):
+        # iOS reapplies the window's root preference when swapping scaffolds.
+        window = self.main_window._impl
+        window._navigation_bar_hidden = not window._navigation_bar_hidden
+        window.scaffold.navigation_bar_hidden = window._navigation_bar_hidden
+        for button in self.bar_buttons:
+            button.text = self.bar_label()
 
     def toggle_sidebar(self, widget, **kwargs):
         # Each navigation controller observes its own scroll views. Moving
         # one gallery between them leaves UIKit with duplicate observers.
         if self.single is None:
             self.single = widgets.Scaffold(
-                collection(toga.Button("Enable sidebar", on_press=self.toggle_sidebar))
+                collection(
+                    toga.Button("Enable sidebar", on_press=self.toggle_sidebar),
+                    self.bar_button(),
+                )
             )
         self.main_window.content = (
             self.single if self.main_window.scaffold is self.split else self.split

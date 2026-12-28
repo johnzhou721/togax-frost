@@ -11,6 +11,8 @@ The split view has one selected library item. Each column has its own navigation
 
 Tap **Disable sidebar** below **Open Coast study** to use a single PageEntry stack. Tap **Enable sidebar** to restore split navigation. Each mode keeps its own gallery, scroll position and starred rows. The native Library button only reveals or hides the primary column while split navigation is enabled.
 
+Use **Hide navigation bar** to hide the gallery bar. The choice follows you between split and single modes. Studies and swatch lists still show Back. Returning to the gallery restores the choice. Tap **Show navigation bar** to restore the title and Library controls. This demo uses the iOS window implementation to simulate a hidden root bar.
+
 ## What to try
 
 1. On a wide iPad, drag a color strip sideways. Where the sidebar covers the secondary view, the colors should slide beneath it. Scroll vertically to check the title bar. The buttons should stay clear of the sidebar.
