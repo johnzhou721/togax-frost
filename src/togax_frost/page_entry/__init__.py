@@ -7,6 +7,7 @@ from toga.scaffolds.base import Scaffold as TogaScaffold
 __all__ = [
     "DetailContainer",
     "DetailedList",
+    "ImageView",
     "MapView",
     "Scaffold",
     "ScrollContainer",
@@ -97,6 +98,12 @@ class WebView(_PageEntry, toga.WebView):
     """A web view whose page can scroll under the navigation bar."""
 
     _entry_point = "WebView"
+
+
+class ImageView(_PageEntry, toga.ImageView):
+    """On iOS, fill the frame and blur only its horizontal extensions."""
+
+    _entry_point = "ImageView"
 
 
 class MapView(_PageEntry, toga.MapView):

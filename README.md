@@ -101,3 +101,9 @@ See the [Bleed demo](examples/bleed/README.md).
 Use `togax_frost.Scaffold(content, safe_mode=True)` for a navigation stack that reserves all four safe edges on the root and on pushed pages. This is the Frost default. Set `scaffold.safe_mode = False` to keep only the original navigation and sidebar measurements. Plain Toga scaffolds are unchanged.
 
 An edge-touching Frost scroll view can extend its viewport through an inset. On a scrolling axis UIKit handles the offset. On the other axis the document keeps the inset for its children, so a nested strip can reach the same edge without moving neighboring controls. A navigation bar or toolbar stops this handoff. A sidebar permits it.
+
+## ImageView on iOS
+
+Use `togax_frost.ImageView(image, height=196)` for an aspect-fill image. The image can crop to fill the expanded frame. Frost places a native blur over just the added left and right strips. It requests no top or bottom extension. A parent page can still opt into top bleed independently.
+
+The widget works directly on a page or inside a Frost vertical scroll view. A horizontal scroller consumes its own side insets, so images inside it receive no second extension. Other platforms use Toga's standard ImageView.

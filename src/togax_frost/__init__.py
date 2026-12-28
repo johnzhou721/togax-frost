@@ -2,6 +2,7 @@ from .auxiliary import RenderCanvas
 from .page_entry import (
     DetailContainer,
     DetailedList,
+    ImageView,
     MapView,
     Scaffold,
     ScrollContainer,
@@ -11,6 +12,7 @@ from .page_entry import (
 __all__ = [
     "DetailContainer",
     "DetailedList",
+    "ImageView",
     "MapView",
     "RenderCanvas",
     "Scaffold",

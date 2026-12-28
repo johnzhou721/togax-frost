@@ -16,7 +16,10 @@ PALETTES = (
 
 def header(name):
     path = Path(__file__).parent / "art" / f"{name.lower()}.jpg"
-    return toga.ImageView(toga.Image(path), height=196, alt_label=DECORATIVE)
+    # The gallery receives side insets through its vertical document.
+    # Studies already consume both axes in their own scroll view.
+    image_view = widgets.ImageView if name == "gallery" else toga.ImageView
+    return image_view(toga.Image(path), height=196, alt_label=DECORATIVE)
 
 
 def star(widget, row, **kwargs):
@@ -51,6 +54,27 @@ def strip(name, colors, row):
                 background_color=colors[(i + row) % len(colors)],
             )
             for i in range(16)
+        ],
+    )
+
+
+def show_static_image(widget, selection, **kwargs):
+    widget.detail_title = "Static image"
+    scaffold = widget.scaffold
+
+    def change_safe(switch, **kwargs):
+        scaffold.safe_mode = switch.value
+        for control in widget.app.safe_switches:
+            if control.scaffold is scaffold:
+                control.value = switch.value
+
+    widget.detail = toga.Box(
+        direction=COLUMN,
+        children=[
+            header("gallery"),
+            toga.Switch(
+                "Safe mode", value=scaffold.safe_mode, on_change=change_safe, margin=12
+            ),
         ],
     )
 
@@ -104,6 +128,13 @@ def collection(toggle, bar_button, gallery_bleed, safe_mode):
         context=widgets.ScrollContainer(content=gallery, horizontal=False),
         on_show_detail=show_study,
     )
+    static = widgets.DetailContainer(
+        detail_bleed_top=False, on_show_detail=show_static_image, height=48
+    )
+    static.context = toga.Button(
+        "Open static image",
+        on_press=lambda button, **kw: static.show_detail(None),
+    )
     for row in range(12):
         name, colors = PALETTES[row % len(PALETTES)]
         gallery.add(
@@ -120,6 +151,7 @@ def collection(toggle, bar_button, gallery_bleed, safe_mode):
         )
         if row == 0:
             gallery.add(
+                static,
                 toggle,
                 bar_button,
                 gallery_bleed,

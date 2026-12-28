@@ -35,6 +35,10 @@ Upstream Toga computes the visible bar’s bottom from its frame. This example d
 
 For a plain iPad window with the root bar hidden, rounded corners can contribute to the top safe area. Keep Toga’s status bar check there. Use the status bar height only if the safe area accommodates it, otherwise use zero. Pushed pages show their own navigation bar.
 
+## Side blur
+
+The gallery uses Frost ImageView inside a vertical scroll view. Tap **Open static image** below **Open Coast study** to view the same artwork without a scroll view. Toggle **Safe mode** there or in the gallery. On a landscape phone the image fills the side insets when safe mode is on. An overlapping Library sidebar reserves its edge even when safe mode is off. The sharp area follows the ordinary content bounds.
+
 ## Header artwork
 
 The gallery and studies include public-domain JPEGs from The Metropolitan Museum of Art. They load offline. Each header is a regular Toga ImageView in the document and scrolls with its content on both axes.

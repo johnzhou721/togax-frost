@@ -17,6 +17,7 @@ Scaffold = "togax_frost.page_entry.ios:Scaffold"
 ScrollContainer = "togax_frost.page_entry.ios:ScrollContainer"
 DetailContainer = "togax_frost.page_entry.ios:DetailContainer"
 DetailedList = "togax_frost.page_entry.ios:DetailedList"
+ImageView = "togax_frost.page_entry.ios:ImageView"
 MapView = "togax_frost.page_entry.ios:MapView"
 WebView = "togax_frost.page_entry.ios:WebView"
 

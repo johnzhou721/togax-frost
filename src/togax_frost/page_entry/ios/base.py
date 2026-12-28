@@ -38,6 +38,9 @@ class _NavigationEdge:
         widget = self.interface
         if widget.style.visibility == HIDDEN or widget.style.display == NONE:
             return False
+        # A side-only image never competes to drive a legacy bar.
+        if not self.scroll_vertical and self._scroll_view is None:
+            return True
         # Scroll documents only forward safe edges. Their sibling strips
         # never compete to drive a legacy navigation bar.
         if supports_liquid_glass() or self.container.scaffold_page is None:
