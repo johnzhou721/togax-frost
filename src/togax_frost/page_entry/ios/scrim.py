@@ -104,7 +104,7 @@ class NavigationScrim:
         self.opacity = None
 
     def resize(self, width, height):
-        """Create a new mask and update apperance on resize"""
+        """Create a new mask and update appearance on resize"""
         if (self.view.bounds.size.width, self.view.bounds.size.height) == (
             width,
             height,

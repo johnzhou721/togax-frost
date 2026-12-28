@@ -6,7 +6,7 @@ This guide describes [PageEntry at b6b68d3](https://github.com/johnzhou721/togax
 
 ## Top bleed and the legacy navigation scrim
 
-1. The scaffold measures the normal inset. [Bleed policy](src/togax_frost/page_entry/ios/scaffolds/appearance.py) resolves the detail override, saves that measurement and sets the layout inset to zero for a bleeding page. A hidden root on every iOS version retains its normal inset.
+1. The scaffold measures the normal inset. [Bleed policy](src/togax_frost/page_entry/ios/scaffolds/appearance.py) resolves the detail override, saves that measurement and sets the layout inset to zero for a bleeding page. A hidden root retains its normal inset unless a Liquid Glass iPad window has a top safe-area inset smaller than its status bar height.
 2. [Edge tracking](src/togax_frost/page_entry/ios/container.py) identifies the vertical viewport that actually reaches the top. The scroll document compensates for UIKit's adjusted inset once. Embedded legacy viewports stay below the bar.
 3. The [scrim](src/togax_frost/page_entry/ios/scrim.py) belongs to the page, directly below navigation chrome. Only its mask changes with vertical distance from rest. The proxy observes scrolling and adjusted insets, forwarding optional callbacks to the original delegate. Releasing that edge restores the original delegate and the full gradient.
 
