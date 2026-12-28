@@ -77,6 +77,8 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             super().update_insets()
 
     def _update_document_top(self):
+        """if there's a bleed top then apply it to the document
+        is all what this is saying"""
         # UIKit still shifts the resting offset by the adjusted top. Cancel
         # that shift in Pack only, once, at the first vertical viewport.
         document = self.document_container
