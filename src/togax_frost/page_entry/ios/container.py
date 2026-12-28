@@ -16,6 +16,7 @@ from togax_frost.libs.uikit import (
 # Owners opt in per instance. A plain scroll document or tab starts a new layout.
 # Only the owning page points to itself. Contexts inherit the page reference.
 Container.scaffold_page = None
+Container.bleed_top = False
 Container.allow_top_blur = False
 Container.allow_bottom_blur = False
 Container.allow_left_blur = False

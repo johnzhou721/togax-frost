@@ -26,7 +26,9 @@ def _push_page(self, widget, title, on_pop):
 @wraps(_notify_resize)
 def _root_layout(self, container):
     container.scaffold_page = container
-    container.allow_top_blur = not self.navigation_bar_hidden
+    container.allow_top_blur = (
+        not self.navigation_bar_hidden and not container.bleed_top
+    )
     return _notify_resize(self, container)
 
 

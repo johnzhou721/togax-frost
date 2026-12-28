@@ -50,13 +50,19 @@ class _NavigationEdge:
                 return False
         return True
 
+    _bleed_top = False
+
     def set_bounds(self, x, y, width, height):
         container = self.container
         top = bottom = left = right = 0
         page = container.scaffold_page if container is not None else None
+        self._bleed_top = bool(
+            container and container.bleed_top and y == 0 and height > 0 and width > 0
+        )
         if container and width > 0 and height > 0 and self._eligible():
             if self.scroll_vertical:
                 if container.allow_top_blur and y == 0:
+                    assert not container.bleed_top and container.top_inset >= 0
                     top = container.top_inset
                 if container.allow_bottom_blur and y + height + 1 >= container.height:
                     bottom = container.bottom_inset

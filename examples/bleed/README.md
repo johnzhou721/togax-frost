@@ -1,0 +1,10 @@
+# Top bleed
+
+From this directory run `briefcase run iOS -u -r`. The example uses Frost from this checkout and Toga from the fork’s dev branch.
+
+- Switch **MainWindow** off to emulate Window by hiding the root navigation bar. The app keeps one scene and pushed pages retain their Back button.
+- Switch **Bleed top** on to start the color bands at the top of the page, including the space behind system bars. Turn it off to reserve that space. Compare the first band at rest.
+- Switch **Scroll** off for five fixed bands or on for thirty scrollable bands. Check the last band for extra travel. Switching creates a fresh preview.
+- Push **Inherit**, **Bleed** or **Inset** to choose the scaffold default, force bleed or force normal layout. Try a second push with a different setting. Rotate, cancel Back, then complete Back twice. Check the first band and scroll position on each page.
+
+On older designs an opaque bar may cover the first label. Bleeding content can be obscured. Keep essential controls outside that region.

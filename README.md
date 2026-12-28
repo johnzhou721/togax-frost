@@ -76,3 +76,20 @@ image = canvas.as_image(size=(1200, 800))
 ```
 
 RenderCanvas is a Toga Canvas with an optional pixel size for image export. Pass a `toga.Size` or a pair of positive integers. Omitting the size uses the backend's normal export. Sized export scales the existing drawing without a resize event. It is available on Cocoa, GTK, Qt and WinForms. Avoid `reset_transform` in drawings intended for scaled export.
+
+## Top bleed on iOS
+
+Use a PageEntry scaffold to start the whole page behind the navigation or status bar, including static content. The default is `False`. This is independent of Liquid Glass and bar visibility.
+
+```python
+from togax_frost import page_entry
+
+stack = page_entry.Scaffold(content=gallery, bleed_top=True)
+window.content = stack
+```
+
+Set `stack.bleed_top` at runtime to change the default for the root and all inheriting details. Set `page_entry.DetailContainer(..., detail_bleed_top=False)` to reserve space on its pushed page, `True` to bleed or `None` to follow the scaffold. Each push resolves independently, including nested pushes.
+
+Use PageEntry scroll and detail containers along the top edge. A vertical PageEntry scroll view compensates for the top adjustment in its document layout. DetailedList and WebView retain UIKit's automatic content adjustment. Keep important text and controls clear of system bars. Other platforms fall back to Toga's ordinary scaffold.
+
+See the [Bleed demo](examples/bleed/README.md).

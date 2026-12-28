@@ -2,8 +2,16 @@
 
 import toga
 from toga.platform import get_factory
+from toga.scaffolds.base import Scaffold as TogaScaffold
 
-__all__ = ["DetailContainer", "DetailedList", "MapView", "ScrollContainer", "WebView"]
+__all__ = [
+    "DetailContainer",
+    "DetailedList",
+    "MapView",
+    "Scaffold",
+    "ScrollContainer",
+    "WebView",
+]
 
 
 class _PageEntry:
@@ -13,6 +21,29 @@ class _PageEntry:
             return impl(interface=self)
         except NotImplementedError:
             return super()._create()
+
+
+class Scaffold(_PageEntry, TogaScaffold):
+    """A navigation stack whose pages can start behind the system bars."""
+
+    _entry_point = "Scaffold"
+
+    def __init__(self, content=None, *, bleed_top=False):
+        self._bleed_top = bool(bleed_top)
+        super().__init__(content)
+
+    @property
+    def bleed_top(self):
+        """Default top bleed for the root and inheriting detail pages."""
+        return self._bleed_top
+
+    @bleed_top.setter
+    def bleed_top(self, value):
+        value = bool(value)
+        if value != self._bleed_top:
+            self._bleed_top = value
+            if hasattr(self._impl, "refresh_bleed"):
+                self._impl.refresh_bleed()
 
 
 class ScrollContainer(_PageEntry, toga.ScrollContainer):
@@ -25,6 +56,21 @@ class DetailContainer(_PageEntry, toga.DetailContainer):
     """A detail container that passes its insets to nested context layouts."""
 
     _entry_point = "DetailContainer"
+
+    def __init__(self, *args, detail_bleed_top=None, **kwargs):
+        self._detail_bleed_top = detail_bleed_top
+        super().__init__(*args, **kwargs)
+
+    @property
+    def detail_bleed_top(self):
+        """Override top bleed on this detail page, or inherit with None."""
+        return self._detail_bleed_top
+
+    @detail_bleed_top.setter
+    def detail_bleed_top(self, value):
+        self._detail_bleed_top = value
+        if hasattr(self._impl, "refresh_detail_bleed"):
+            self._impl.refresh_detail_bleed()
 
 
 class DetailedList(_PageEntry, toga.DetailedList):

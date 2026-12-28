@@ -15,10 +15,22 @@ class DetailContainer(_NavigationEdge, detailcontainer.DetailContainer):
     scroll_horizontal = True
     _scroll_view = None
 
+    def show_detail(self):
+        scaffold = self.interface.scaffold._impl
+        if hasattr(scaffold, "push_detail"):
+            self.detail_container = scaffold.push_detail(self)
+        else:
+            super().show_detail()
+
+    def refresh_detail_bleed(self):
+        if self.detail_container is not None:
+            self.detail_container.native.setNeedsLayout()
+
     def _prepare_viewport(self, top, bottom, left, right, page):
         # Expand the native context, then restore its logical Pack rectangle.
         # Only children reaching the same edges may cancel the insets again.
         context = self.context_container
+        context.bleed_top = self._bleed_top
         context.allow_top_blur = bool(top)
         context.allow_bottom_blur = bool(bottom)
         context.allow_left_blur = bool(left)
@@ -50,6 +62,7 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             left = right = 0
 
         document = self.document_container
+        self._update_document_top()
         was_relaying = document.left_is_sidebar or document.right_is_sidebar
         document.allow_left_blur = document.left_is_sidebar = bool(left)
         document.allow_right_blur = document.right_is_sidebar = bool(right)
@@ -61,7 +74,19 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
             document.left_inset = 0
             super().update_insets()
 
+    def _update_document_top(self):
+        # UIKit still shifts the resting offset by the adjusted top. Cancel
+        # that shift in Pack only, once, at the first vertical viewport.
+        document = self.document_container
+        document.top_inset = (
+            -self.native.adjustedContentInset.top
+            if self._bleed_top and self.scroll_vertical
+            else 0
+        )
+        assert not document.allow_top_blur or document.top_inset >= 0
+
     def update_insets(self):
+        self._update_document_top()
         document = self.document_container
         if not (document.left_is_sidebar or document.right_is_sidebar):
             return super().update_insets()
@@ -85,7 +110,20 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
 
     def content_refreshed(self, container):
         if not (container.left_is_sidebar or container.right_is_sidebar):
-            return super().content_refreshed(container)
+            if not container.top_inset:
+                return super().content_refreshed(container)
+
+            # The negative layout inset increases Pack height. UIKit already
+            # includes that distance in the scroll range, so omit it here.
+            width = container.width
+            if self.scroll_horizontal:
+                width = max(width, self.interface.content.layout.width)
+            height = max(container.height, self.interface.content.layout.height)
+            self.native.contentSize = NSMakeSize(
+                width, max(0, height + container.top_inset)
+            )
+            container.native.frame = CGRectMake(0, 0, width, height)
+            return
 
         # The document spans the viewport so nested strips can underlap the
         # sidebar. Only UIKit's own insets affect the native scroll range.
@@ -96,7 +134,9 @@ class ScrollContainer(_NavigationEdge, scrollcontainer.ScrollContainer):
         if self.scroll_vertical:
             height = max(self.interface.content.layout.height, height)
         scroll_width = max(0, width - insets.left - insets.right)
-        view.contentSize = NSMakeSize(scroll_width, height)
+        view.contentSize = NSMakeSize(
+            scroll_width, max(0, height + container.top_inset)
+        )
         container.native.frame = CGRectMake(-insets.left, 0, width, height)
 
 
