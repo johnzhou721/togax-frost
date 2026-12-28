@@ -16,8 +16,8 @@ Start phones in portrait. For the orientation checks below, glance at both lands
 ## Frost Bleed
 
 1. Turn Scroll off. Toggle Bleed top with MainWindow on, then off. Band 01 starts behind the bars only with bleed. An opaque bar can cover its label. MainWindow off simulates a hidden root bar.
-2. Enable Scroll and Bleed. Reach Band 30 and return to 01. Check for extra blank travel after bounce settles. Turn MainWindow on and Bleed off. Normal spacing returns.
-3. Push **Inherit → Bleed → Inset**. Expect normal, under bar, normal. Rotate or resize. Cancel a Back swipe and then go back three times. Each page should recover its own spacing and position.
+2. Enable MainWindow, Scroll and Bleed. Toggle Fullscreen on, then off. Controls scroll after Band 02 only in fullscreen. On iOS 18, Band 01 should move behind the title in fullscreen and return below it when embedded. On 26 and 27 both top-aligned layouts can bleed. Reach Band 30 and return to 01. Check for extra blank travel after bounce settles. Turn MainWindow on and Bleed off. Normal spacing returns.
+3. Enable Fullscreen. Push **Inherit → Bleed → Inset**. Expect normal, under bar, normal. Rotate or resize. Cancel a Back swipe and then go back three times. Each page should recover its own spacing and position.
 
 ## Frost Sidebar
 
