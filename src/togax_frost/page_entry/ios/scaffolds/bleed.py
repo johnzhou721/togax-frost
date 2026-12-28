@@ -12,6 +12,12 @@ class Scaffold(TogaScaffold):
 
     def notify_resize(self, container):
         # Toga has measured the root's navigation or status bar by now.
+        # Preserve the measured bar edge for legacy embedded scrollers,
+        # even when the page itself starts at the top of the window.
+        bar_bottom = 0 if self.navigation_bar_hidden else container.top_inset
+        if container.bleed_bar_bottom != bar_bottom:
+            container.bleed_bar_bottom = bar_bottom
+            self.last_refreshed_size = None
         if container.bleed_top != self.interface.bleed_top:
             self.last_refreshed_size = None
         container.bleed_top = self.interface.bleed_top
@@ -52,7 +58,9 @@ class Scaffold(TogaScaffold):
         container.scaffold_page = container
         container.allow_top_blur = False
         container.top_inset = 0
-        size = (container.width, container.height)
+        bar = self.nav_controller.navigationBar.frame
+        container.bleed_bar_bottom = bar.origin.y + bar.size.height
+        size = (container.width, container.height, container.bleed_bar_bottom)
         if size != container.last_refreshed_size:
             container.last_refreshed_size = size
             container.content.interface.refresh()

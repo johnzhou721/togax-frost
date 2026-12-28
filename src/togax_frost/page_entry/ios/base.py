@@ -87,6 +87,19 @@ class _NavigationEdge:
             ):
                 right = container.right_inset
 
+        elif (
+            self._track_bleeding_scroll
+            and self.scroll_vertical
+            and page is not None
+            and container.bleed_top
+            and not supports_liquid_glass()
+        ):
+            # UIKit's content inset only protects the first row at rest.
+            # Keep the entire ineligible viewport below the bar while scrolling.
+            reserve = min(height, max(0, page.bleed_bar_bottom - y))
+            y += reserve
+            height -= reserve
+
         # A bleeding scroll view already fills the top edge. Keep UIKit's
         # scroll-edge appearance tracking without extending its frame again.
         track_top = bool(top) or (
