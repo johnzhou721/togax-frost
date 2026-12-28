@@ -7,7 +7,7 @@ url = "https://github.com/johnzhou721/togax-frost"
 authors = [{name = "johnzhou721"}]
 
 [tool.briefcase.app.sidebar]
-formal_name = "Sidebar"
+formal_name = "Frost Sidebar"
 description = "Explore PageEntry in an adaptive iOS split view"
 sources = ["sidebar"]
 requires = [

@@ -73,7 +73,7 @@ def show_swatches(widget, selection, **kwargs):
     widget.detail = swatches(selection.title)
 
 
-def collection():
+def collection(toggle):
     # At the root a vertical scroller relays sidebar coverage to horizontal rows.
     gallery = toga.Box(direction=COLUMN)
     library = widgets.DetailContainer(
@@ -96,13 +96,14 @@ def collection():
         )
         if row == 0:
             gallery.add(
+                toggle,
                 widgets.DetailContainer(
                     height=180,
                     context=detailed_list(
                         data=[(title, "View swatches") for title, _ in PALETTES],
                     ),
                     on_show_detail=show_swatches,
-                )
+                ),
             )
         elif row == 1:
             gallery.add(swatches(name, height=180))
@@ -112,8 +113,23 @@ def collection():
 class SidebarDemo(toga.App):
     def startup(self):
         self.main_window = toga.MainWindow(title="Color studies")
-        self.main_window.content = SplitScaffold(collection())
+        self.split = SplitScaffold(
+            collection(toga.Button("Disable sidebar", on_press=self.toggle_sidebar))
+        )
+        self.single = None
+        self.main_window.content = self.split
         self.main_window.show()
+
+    def toggle_sidebar(self, widget, **kwargs):
+        # Each navigation controller observes its own scroll views. Moving
+        # one gallery between them leaves UIKit with duplicate observers.
+        if self.single is None:
+            self.single = widgets.Scaffold(
+                collection(toga.Button("Enable sidebar", on_press=self.toggle_sidebar))
+            )
+        self.main_window.content = (
+            self.single if self.main_window.scaffold is self.split else self.split
+        )
 
 
 if __name__ == "__main__":

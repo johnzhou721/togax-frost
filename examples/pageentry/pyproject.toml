@@ -7,7 +7,7 @@ url = "https://github.com/johnzhou721/togax-frost"
 authors = [{name = "johnzhou721"}]
 
 [tool.briefcase.app.pageentry]
-formal_name = "PageEntry"
+formal_name = "Frost PageEntry"
 description = "Explore PageEntry on root and pushed iOS screens"
 sources = ["pageentry"]
 requires = [

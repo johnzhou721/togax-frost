@@ -7,7 +7,7 @@ url = "https://github.com/johnzhou721/togax-frost"
 authors = [{name = "johnzhou721"}]
 
 [tool.briefcase.app.splitresize]
-formal_name = "Split Resize"
+formal_name = "Frost Split Resize"
 description = "Resize a UIKit split view during a navigation transition"
 sources = ["splitresize"]
 

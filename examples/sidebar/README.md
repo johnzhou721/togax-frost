@@ -9,6 +9,8 @@ briefcase run iOS -u -r
 
 The split view has one selected library item. Each column has its own navigation controller. UIKit manages collapse and expansion. The [scaffold](sidebar/scaffold.py) and its [PageEntry patch](sidebar/page_entry.py) live entirely in this example. To compare with stock Toga, remove the patch import in [the app](sidebar/__main__.py) and replace `from togax_frost import page_entry as widgets` with `import toga as widgets`.
 
+Tap **Disable sidebar** below **Open Coast study** to use a single PageEntry stack. Tap **Enable sidebar** to restore split navigation. Each mode keeps its own gallery, scroll position and starred rows. The native Library button only reveals or hides the primary column while split navigation is enabled.
+
 ## What to try
 
 1. On a wide iPad, drag a color strip sideways. Where the sidebar covers the secondary view, the colors should slide beneath it. Scroll vertically to check the title bar. The buttons should stay clear of the sidebar.

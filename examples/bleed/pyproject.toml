@@ -7,7 +7,7 @@ url = "https://github.com/johnzhou721/togax-frost"
 authors = [{name = "johnzhou721"}]
 
 [tool.briefcase.app.bleed]
-formal_name = "Bleed"
+formal_name = "Frost Bleed"
 description = "Compare top bleed on root and pushed iOS screens"
 sources = ["bleed"]
 requires = [
