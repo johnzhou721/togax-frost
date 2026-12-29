@@ -2,12 +2,27 @@
 
 import toga
 from toga.constants import BOLD, COLUMN, ROW
+from toga_iOS.widgets.box import Box as IOSBox
 from togax_frost import page_entry as frost
+from togax_frost.page_entry.ios.base import _NavigationEdge
 
 from .collection import COVER, GARDEN, PRINTS, WATER, Print, image
 from .page_entry import SplitScaffold
 
 COVER_HEIGHT = 348
+
+
+class EdgeBoxImpl(_NavigationEdge, IOSBox):
+    scroll_horizontal = True
+    scroll_vertical = False
+    _scroll_view = None
+
+
+class EdgeBox(toga.Box):
+    """Extend the background sideways while keeping children in their Pack bounds."""
+
+    def _create(self):
+        return EdgeBoxImpl(interface=self)
 
 
 def button(text, action, **style):
@@ -19,12 +34,16 @@ def picture(photo, **style):
 
 
 def ribbon(photo):
-    return toga.Box(
+    # Equal flex widths can leave a few points after the last stripe.
+    stripes = EdgeBox(
         direction=ROW,
+        flex=1,
+        background_color=photo.colors[-1],
         children=[
-            toga.Box(background_color=color, flex=1, height=6) for color in photo.colors
+            EdgeBox(background_color=color, flex=1, height=6) for color in photo.colors
         ],
     )
+    return toga.Box(direction=ROW, children=[stripes])
 
 
 def heading(label, title):
@@ -84,7 +103,7 @@ def light_table(page, selection, **kwargs):
     """Change the mat around an uncropped photograph using its own colors."""
     photo = selection
     page.detail_title = "Light table"
-    mat = toga.Box(
+    mat = EdgeBox(
         direction=COLUMN,
         flex=1,
         background_color=photo.colors[0],
