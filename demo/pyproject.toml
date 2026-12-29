@@ -1,0 +1,22 @@
+[tool.briefcase]
+project_name = "Folio"
+bundle = "org.example"
+version = "0.0.1"
+license = "MIT"
+url = "https://github.com/johnzhou721/togax-frost"
+authors = [{name = "johnzhou721"}]
+
+[tool.briefcase.app.folio]
+formal_name = "Frost Folio"
+description = "A pocket gallery of light, water and flowers built with Frost"
+sources = ["folio"]
+requires = [
+    "travertino @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=travertino",
+    "toga-core @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=core",
+    "..",
+]
+
+[tool.briefcase.app.folio.iOS]
+requires = [
+    "toga-iOS @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=iOS",
+]

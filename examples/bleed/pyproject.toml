@@ -1,0 +1,29 @@
+[tool.briefcase]
+project_name = "Bleed"
+bundle = "org.example"
+version = "0.0.1"
+license = "MIT"
+url = "https://github.com/johnzhou721/togax-frost"
+authors = [{name = "johnzhou721"}]
+
+[tool.briefcase.app.bleed]
+formal_name = "Frost Bleed"
+description = "Compare top bleed on root and pushed iOS screens"
+sources = ["bleed"]
+requires = [
+    "travertino @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=travertino",
+    "toga-core @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=core",
+    "../..",
+]
+
+[tool.briefcase.app.bleed.iOS]
+requires = [
+    "toga-iOS @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=iOS",
+]
+
+[tool.briefcase.app.bleed.iOS.info]
+UISupportedInterfaceOrientations = [
+    "UIInterfaceOrientationPortrait",
+    "UIInterfaceOrientationLandscapeLeft",
+    "UIInterfaceOrientationLandscapeRight",
+]

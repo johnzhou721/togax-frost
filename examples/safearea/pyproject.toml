@@ -1,0 +1,22 @@
+[tool.briefcase]
+project_name = "Safe Area"
+bundle = "org.example"
+version = "0.0.1"
+license = "MIT"
+url = "https://github.com/johnzhou721/togax-frost"
+authors = [{name = "johnzhou721"}]
+
+[tool.briefcase.app.safearea]
+formal_name = "Frost Safe Area"
+description = "Inspect safe edges in single and nested scrolling layouts"
+sources = ["safearea", "../sidebar/sidebar"]
+requires = [
+    "travertino @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=travertino",
+    "toga-core @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=core",
+    "../..",
+]
+
+[tool.briefcase.app.safearea.iOS]
+requires = [
+    "toga-iOS @ git+https://github.com/johnzhou721/toga.git@dev#subdirectory=iOS",
+]
