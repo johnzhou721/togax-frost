@@ -72,8 +72,8 @@ class _NavigationEdge:
                 ):
                     right = container.right_inset
 
-        if page is not None and (top or bottom or left or right):
-            page.track_scroll_view(self, top=top, bottom=bottom, left=left, right=right)
+        if page is not None and (top or bottom):
+            page.track_scroll_view(self, top=top, bottom=bottom)
         else:
             self._stop_tracking()
 
