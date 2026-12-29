@@ -1,29 +1,34 @@
 # Frost iOS smoke test
 
-**25 minutes** including four minutes for notes. Use the Frost apps from the same build. Start phones in landscape. Keep iPads in one orientation. If Library opens first, tap **Color studies**.
+**27 minutes** including four minutes for notes. Use the Frost apps from the same build. Start phones in landscape. Keep iPads in one orientation. If Library opens first, tap **Color studies**.
 
 | Simulator | Sidebar | Safe Area | Bleed | PageEntry | Budget |
 | --- | --- | --- | --- | --- | --- |
-| iPhone 18 Pro · 27 | ☐ | ☐ | ☐ | ☐ | 6 min |
-| iPad Pro 13-inch M5 · 27 | ☐ | ☐ | ☐ | ☐ | 7 min |
+| iPhone 18 Pro · 27 | ☐ | ☐ | ☐ | ☐ | 7 min |
+| iPad Pro 13-inch M5 · 27 | ☐ | ☐ | ☐ | ☐ | 8 min |
 | iPhone 16 Pro · 18.3 | ☐ | ☐ | ☐ | Skip | 4 min |
 | iPad Air 13-inch M3 · 18.3 | ☐ | ☐ | ☐ | Skip | 4 min |
+
+For every endpoint, lift your finger and let the bounce settle. The last item must remain fully visible without holding the scroll view past its limit. Check for clipping behind a bar or a persistent blank gap beyond the content.
 
 ## Frost Sidebar
 
 1. Leave **Gallery top bleed** off and **Safe mode** on. Scroll the painting halfway offscreen and back. On 27, expect the sharp image inside the content bounds and a continuation into any overlapping side insets. No extra extension above or below the painting. On 18, expect an ordinary image.
 2. Tap **Open static image** below **Open Coast study**. Turn **Safe mode** off and on. On a landscape phone running 27, the side extensions should disappear and return. On both phones, rotate to the opposite landscape. Check for a stale strip, then return to portrait. On iPad, hide and show Library. A separate column needs no extension. Tap Back.
-3. On 27, open **Coast study**. Drag diagonally and tap Back. Expect both axes to move and the gallery to return. On iPad Pro, drag the sidebar divider once if available. Check for jumps or a leftover gap.
+3. On iPhone 27, open **Coast study**. Drag diagonally and tap Back. Expect both axes to move and the gallery to return.
+4. On iPad Pro 27, show Library. Drag the divider once if available and watch for jumps. Scroll the gallery to the very bottom. Swipe the last strip left to **Clay / 12.16**. Check that the entire label and **Open Clay study** button remain visible.
+5. Tap that bottom button. Turn **Study top bleed** on and pan to the bottom-right corner. Check **Clay / 24.16** after release. Return to the top-left and check **Clay / 01.01**. Tap Back and confirm the gallery is still at the bottom.
 
 ## Frost Safe Area
 
 1. In **Static**, toggle **Navigation bar**, **Sidebar** and **Safe mode** off and back on, one at a time. Check that all four frame edges return and controls stay reachable.
-2. Tap **V**, **H**, **Nested V**, **Nested H**. Glance at the first band or column in each. Swipe one nested strip briefly. Expect no sideways drift of the vertical parent. Skip endpoint checks.
+2. Tap **V**, **H**, **Nested V**, **Nested H**. Glance at the first band or column in each. Swipe one nested strip briefly. Expect no sideways drift of the vertical parent. On iPhone 27 only, stay in **Nested H**. Swipe left to column **08**, then swipe up inside it to **08 / 16**. Check the last label and confirm the parent stays on column 08.
 
 ## Frost Bleed
 
-1. Turn **MainWindow**, **Scroll** and **Bleed top** on. Turn **Fullscreen** on. Scroll slightly and return. Expect Band 01 behind the title. Turn **Fullscreen** off. On 18 the embedded band starts below the bar. On 27 it can still bleed.
-2. Turn **Scroll** off. Toggle **Bleed top** off and on. Normal spacing should return, then the band should reach behind the title again. Tap **Inherit**, then **Inset**. Expect bleed on the first detail and normal spacing on the second. Tap Back twice.
+1. Turn **MainWindow**, **Scroll** and **Bleed top** on. Turn **Fullscreen** on. Expect Band 01 behind the title. On iPhone 16 Pro and iPhone 18 Pro, scroll to **Band 30**, release, then tap **Tap at bottom**. Expect **Tapped**. Return to **Band 01** and check that it still reaches behind the title. On iPads, scroll slightly and return.
+2. Turn **Fullscreen** off. On 18 the embedded band starts below the bar. On 27 it can still bleed.
+3. Turn **Scroll** off. Toggle **Bleed top** off and on. Normal spacing should return, then the band should reach behind the title again. Tap **Inherit**, then **Inset**. Expect bleed on the first detail and normal spacing on the second. Tap Back twice.
 
 ## Frost PageEntry on 27 only
 
