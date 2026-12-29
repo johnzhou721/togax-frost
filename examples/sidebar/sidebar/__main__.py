@@ -16,10 +16,20 @@ PALETTES = (
 
 def header(name):
     path = Path(__file__).parent / "art" / f"{name.lower()}.jpg"
-    # The gallery receives side insets through its vertical document.
-    # Studies already consume both axes in their own scroll view.
-    image_view = widgets.ImageView if name == "gallery" else toga.ImageView
-    return image_view(toga.Image(path), height=196, alt_label=DECORATIVE)
+    image = toga.Image(path)
+    if name == "gallery":
+        # Flex along the row so the image reaches both safe edges even
+        # when its intrinsic aspect ratio would give it a narrower width.
+        return toga.Box(
+            direction=ROW,
+            height=196,
+            children=[
+                widgets.ImageView(image, flex=1, height=196, alt_label=DECORATIVE)
+            ],
+        )
+
+    # Studies consume both axes in their own scroll view.
+    return toga.ImageView(image, height=196, alt_label=DECORATIVE)
 
 
 def star(widget, row, **kwargs):
