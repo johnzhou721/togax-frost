@@ -6,10 +6,7 @@ from toga_iOS.container import Container
 from togax_frost.libs.ios import supports_liquid_glass, system_version
 from togax_frost.libs.uikit import (
     NSDirectionalRectEdgeBottom,
-    NSDirectionalRectEdgeLeading,
     NSDirectionalRectEdgeTop,
-    NSDirectionalRectEdgeTrailing,
-    UIUserInterfaceLayoutDirectionRightToLeft,
 )
 
 # Class defaults also cover containers created before the first Frost widget.
@@ -29,8 +26,9 @@ Container.relay_top = False
 Container.relay_bottom = False
 
 
-def track_scroll_view(self, widget, *, top=0, bottom=0, left=0, right=0):
-    """Bind the scroll view to each covered edge of its owning controller.
+def track_scroll_view(self, widget, *, top=0, bottom=0):
+    """Track vertical bars only. On iOS 18, contentScrollViewForEdge:
+    raises NSInvalidArgumentException for either horizontal edge.
 
     Call without insets to release the widget's previous bindings. A different
     scroll view may already have taken over during a navigation transition.
@@ -47,17 +45,6 @@ def track_scroll_view(self, widget, *, top=0, bottom=0, left=0, right=0):
         edges.add(NSDirectionalRectEdgeTop)
     if bottom:
         edges.add(NSDirectionalRectEdgeBottom)
-    if left or right:
-        rtl = (
-            controller.view.effectiveUserInterfaceLayoutDirection
-            == UIUserInterfaceLayoutDirectionRightToLeft
-        )
-        leading, trailing = (right, left) if rtl else (left, right)
-        if leading:
-            edges.add(NSDirectionalRectEdgeLeading)
-        if trailing:
-            edges.add(NSDirectionalRectEdgeTrailing)
-
     previous = widget._prev_scaffold_page() if widget._prev_scaffold_page else None
     old_edges = widget._tracked_edges
     if previous is not None:

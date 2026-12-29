@@ -88,10 +88,8 @@ class _NavigationEdge:
         track_top = bool(top) or (
             self._track_bleeding_scroll and self._bleed_top and self.scroll_vertical
         )
-        if page is not None and (track_top or bottom or left or right):
-            page.track_scroll_view(
-                self, top=track_top, bottom=bottom, left=left, right=right
-            )
+        if page is not None and (track_top or bottom):
+            page.track_scroll_view(self, top=track_top, bottom=bottom)
         else:
             self._stop_tracking()
 
