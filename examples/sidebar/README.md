@@ -7,7 +7,7 @@ cd examples/sidebar
 briefcase run iOS -u -r
 ```
 
-The split view has one selected library item. Each column has its own navigation controller. UIKit manages collapse and expansion. The [scaffold](sidebar/scaffold.py) and its [PageEntry patch](sidebar/page_entry.py) live entirely in this example. The scaffold owns navigation and measures the normal top inset. Importing the PageEntry adapter patches the base measurement method to support sidebar underlap. The demo uses its SplitScaffold subclass to opt into top bleed and scrim handling.
+The split view has one selected library item. Each column has its own navigation controller. UIKit manages collapse and expansion. The [scaffold](sidebar/scaffold.py) owns navigation and measures the top inset and sidebar overlap on root and pushed pages. The [PageEntry adapter](sidebar/page_entry.py) registers a subclass that sets extension permissions, then applies safe mode and top bleed.
 
 Tap **Disable sidebar** below **Open Coast study** to use a single PageEntry stack. Tap **Enable sidebar** to restore split navigation. Each mode keeps its own gallery, scroll position and starred rows. The native Library button only reveals or hides the primary column while split navigation is enabled.
 
@@ -25,7 +25,7 @@ Use **Hide navigation bar** to hide the gallery bar. The choice follows you betw
 6. Swipe a list row to reveal **Star** on the trailing edge. Tap it, then use **Unstar** on the leading edge. Repeat with the sidebar open and check that row labels remain readable at rest.
 7. Tap **Open Dusk study** and immediately narrow the window while the grid is still opening. The study should finish opening once. Also try opening a study while compact and immediately expanding. Expand again while going back. Check for a blank column, an extra Back step, a stale title or a crash. Repeat with a cancelled back swipe and a rapid reversal of the resize.
 
-The patch uses the secondary page’s actual safe area. If UIKit places the views side by side with no overlap, the page keeps its normal width. In a right-to-left layout the sidebar follows the leading edge.
+The scaffold uses the secondary page’s actual safe area. If UIKit places the views side by side with no overlap, the page keeps its normal width. In a right-to-left layout the sidebar follows the leading edge.
 
 ## Known bug in collapsed navigation on iOS 18
 

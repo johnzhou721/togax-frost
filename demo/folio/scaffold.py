@@ -14,12 +14,32 @@ from toga_iOS.libs import (
     UITableViewScrollPositionNone,
 )
 from toga_iOS.scaffolds.base import TogaNavigationController
+from togax_frost.libs.ios import supports_liquid_glass
+from togax_frost.libs.uikit import UIUserInterfaceLayoutDirectionRightToLeft
 
 # UISplitViewControllerStyle, UISplitViewControllerColumn and display mode.
 DOUBLE_COLUMN = 1
 PRIMARY = 0
 SECONDARY = 2
 ONE_BESIDE_SECONDARY = 2
+
+
+# UIUserInterfaceSizeClassRegular and UISplitViewControllerLayoutEnvironmentExpanded.
+REGULAR = 2
+EXPANDED = 1
+
+
+def sidebar_visible(split, traits):
+    # The split layout environment is specific to the child column. A regular
+    # size class alone doesn't guarantee a visible sidebar (e.g. multitasking).
+    return (
+        supports_liquid_glass()
+        and split.traitCollection.horizontalSizeClass == REGULAR
+        and traits.splitViewControllerLayoutEnvironment == EXPANDED
+        and not split.isCollapsed()
+        and split.displayMode == ONE_BESIDE_SECONDARY
+        and split.isShowingColumn(PRIMARY)
+    )
 
 
 class LibrarySidebar(UITableViewController):
@@ -138,7 +158,7 @@ class SplitScaffoldImpl:
                 print(f"Sidebar content exceeds size {(page.width, page.height)}")
 
     def measure_page(self, page):
-        """Apply navigation insets before measuring the usable page size."""
+        """Measure the navigation bar and any sidebar covering this page."""
         hidden_root = page is self.container and self.navigation_bar_hidden
         safe = page.native.safeAreaInsets
         if not hidden_root:
@@ -157,6 +177,17 @@ class SplitScaffoldImpl:
                 height = manager.statusBarFrame.size.height
                 if safe.top >= height:
                     page.top_inset = height
+
+        # Measure both sides on every pass so collapse or a direction change
+        # clears the space reserved by the previous sidebar.
+        split = self.nav_controller
+        visible = sidebar_visible(split, page.native.traitCollection)
+        rtl = (
+            split.view.effectiveUserInterfaceLayoutDirection
+            == UIUserInterfaceLayoutDirectionRightToLeft
+        )
+        page.left_inset = safe.left if visible and not rtl else 0
+        page.right_inset = safe.right if visible and rtl else 0
 
     def on_native_layout(self, page):
         self.measure_page(page)

@@ -1,15 +1,24 @@
 # Frost iOS smoke test
 
-**27 minutes** including four minutes for notes. Use the Frost apps from the same build. Start phones in landscape. Keep iPads in one orientation. If Library opens first, tap **Color studies**.
+**31 minutes** including four minutes for notes and one minute per device for Keyboard. Use the Frost apps from the same build. Start phones in landscape. Keep iPads in one orientation. If Library opens first, tap **Color studies**.
 
-| Simulator | Sidebar | Safe Area | Bleed | PageEntry | Budget |
-| --- | --- | --- | --- | --- | --- |
-| iPhone 18 Pro · 27 | ☐ | ☐ | ☐ | ☐ | 7 min |
-| iPad Pro 13-inch M5 · 27 | ☐ | ☐ | ☐ | ☐ | 8 min |
-| iPhone 16 Pro · 18.3 | ☐ | ☐ | ☐ | Skip | 4 min |
-| iPad Air 13-inch M3 · 18.3 | ☐ | ☐ | ☐ | Skip | 4 min |
+| Simulator | Sidebar | Safe Area | Bleed | PageEntry | Keyboard | Budget |
+| --- | --- | --- | --- | --- | --- | --- |
+| iPhone 18 Pro · 27 | ☐ | ☐ | ☐ | ☐ | ☐ | 8 min |
+| iPad Pro 13-inch M5 · 27 | ☐ | ☐ | ☐ | ☐ | ☐ | 9 min |
+| iPhone 16 Pro · 18.3 | ☐ | ☐ | ☐ | Skip | ☐ | 5 min |
+| iPad Air 13-inch M3 · 18.3 | ☐ | ☐ | ☐ | Skip | ☐ | 5 min |
 
 For every endpoint, lift your finger and let the bounce settle. The last item must remain fully visible without holding the scroll view past its limit. Check for clipping behind a bar or a persistent blank gap beyond the content.
+
+## Frost Keyboard
+
+Use **Frost Keyboard** with the software keyboard docked. If typing uses the Mac keyboard alone, show the simulator’s software keyboard. These checks cover viewport space and scroll endpoints. Scroll manually to reveal lower fields.
+
+1. Start upright with **Safe mode** on. Tap **Note 01**. The mint footer should rest directly above the docked keyboard. Tap **Dismiss**. Check that the footer returns to its original position.
+2. Turn **Safe mode** off. Tap **Note 01** again. The footer should still clear the keyboard. Press Return. The keyboard gap should disappear. Compare with the starting position for this mode.
+3. Tap **Full scroll ›** with safe mode off. Tap **Note 01** and scroll to **Note 30**. Release and check that **Tap at end** stays fully above the keyboard. Tap it and expect **Reached the end**.
+4. Scroll to the top. Turn **Safe mode** on, focus a field and rotate the phone or resize the iPad window. Scroll to the end and check the button again. Tap Back with the keyboard up. Check that the root footer settles without a leftover gap.
 
 ## Frost Sidebar
 

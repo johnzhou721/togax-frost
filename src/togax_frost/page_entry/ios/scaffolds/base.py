@@ -31,16 +31,32 @@ class Scaffold(TogaScaffold):
         for page in [self.container, *self.pushed_containers]:
             page.native.setNeedsLayout()
 
-    def apply_page_edges(self, container):
+    def apply_page_edges(self, page):
+        # The parent measures top_inset. Pushed pages always show the bar.
+        hidden_root = page is self.container and self.navigation_bar_hidden
+        page.allow_top_blur = not hidden_root
+        page.relay_top = False
+
+        page.bottom_inset = 0
+        page.allow_bottom_blur = False
+        page.relay_bottom = False
+
+        page.left_inset = 0
+        page.allow_left_blur = False
+        page.relay_left = False
+
+        page.right_inset = 0
+        page.allow_right_blur = False
+        page.relay_right = False
+
         if hasattr(self.interface, "safe_mode"):
-            apply_safe_area(container, self.interface.safe_mode)
+            apply_safe_area(page, self.interface.safe_mode)
         if hasattr(self.interface, "bleed_top"):
-            apply_bleed(self, container)
-        return page_edges_changed(container)
+            apply_bleed(self, page)
+        return page_edges_changed(page)
 
     def notify_resize(self, container):
         bind_page(container)
-        container.allow_top_blur = not self.navigation_bar_hidden
         if self.apply_page_edges(container):
             self.last_refreshed_size = None
         super().notify_resize(container)
@@ -50,7 +66,6 @@ class Scaffold(TogaScaffold):
         if container.content is None:
             return
         bind_page(container)
-        container.allow_top_blur = True
         if self.apply_page_edges(container):
             container.last_refreshed_size = None
         super().notify_pushed_resize(container)
