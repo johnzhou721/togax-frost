@@ -1,67 +1,57 @@
-"""An aspect-fill image with a blurred continuation into horizontal insets."""
+"""Keep the image in its Pack rectangle while UIKit extends its sides."""
 
-from rubicon.objc import CGRectMake, ObjCClass
+from rubicon.objc import ObjCClass
 
-from toga_iOS.libs import UIViewContentMode
+from toga.widgets.imageview import rehint_imageview
+from toga_iOS.libs import NSLayoutConstraint, UIImageView, UIViewContentMode
 from toga_iOS.widgets.imageview import ImageView as TogaImageView
+from togax_frost.libs.ios import system_version
 
 from .base import _NavigationEdge
 
-SYSTEM_ULTRA_THIN_MATERIAL = 6
 
-
-class ImageView(_NavigationEdge, TogaImageView):
+class _ExtendedImageView(_NavigationEdge, TogaImageView):
     scroll_horizontal = True
     scroll_vertical = False
     _scroll_view = None
 
     def create(self):
-        super().create()
-        self._left = self._right = 0
-        self._left_blur = self._right_blur = None
+        wrapper = self.native = ObjCClass("UIBackgroundExtensionView").alloc().init()
+        wrapper.automaticallyPlacesContentView = False
+        wrapper.userInteractionEnabled = False
 
-    def rehint(self):
-        super().rehint()
-        # Keep the artwork continuous across the sharp and blurred regions.
-        self.native.contentMode = UIViewContentMode.ScaleAspectFill
+        image = self._image = UIImageView.alloc().init()
+        image.translatesAutoresizingMaskIntoConstraints = False
+        image.contentMode = UIViewContentMode.ScaleAspectFill
+        image.clipsToBounds = True
+        image.isAccessibilityElement = False
+        wrapper.contentView = image
 
-    def set_image(self, image):
-        super().set_image(image)
-        if image is None:
-            self._remove_blur()
-
-    def _remove_blur(self):
-        for view in (self._left_blur, self._right_blur):
-            if view is not None:
-                view.removeFromSuperview()
-        self._left_blur = self._right_blur = None
+        # Pack already accounts for the safe area. Pin the content to the
+        # full height and inset only the sides granted by _NavigationEdge.
+        self._left = image.leftAnchor.constraintEqualToAnchor(wrapper.leftAnchor)
+        self._right = image.rightAnchor.constraintEqualToAnchor(wrapper.rightAnchor)
+        NSLayoutConstraint.activateConstraints(
+            [
+                self._left,
+                self._right,
+                image.topAnchor.constraintEqualToAnchor(wrapper.topAnchor),
+                image.bottomAnchor.constraintEqualToAnchor(wrapper.bottomAnchor),
+            ]
+        )
+        self.add_constraints()
 
     def _prepare_viewport(self, top, bottom, left, right, page):
-        self._left, self._right = left, right
+        self._left.constant = left
+        self._right.constant = -right
 
-    def set_bounds(self, x, y, width, height):
-        super().set_bounds(x, y, width, height)
-        if self.interface.image is None:
-            return
-        # The native frame already includes both extensions. The original
-        # Pack rectangle between them remains unobscured.
-        self._left_blur = self._place_blur(self._left_blur, 0, self._left, height)
-        self._right_blur = self._place_blur(
-            self._right_blur, self._left + width, self._right, height
-        )
+    def set_image(self, image):
+        self._image.image = image._impl.native if image is not None else None
 
-    def _place_blur(self, view, x, width, height):
-        if not width:
-            if view is not None:
-                view.removeFromSuperview()
-            return None
-        if view is None:
-            effect = ObjCClass("UIBlurEffect").effectWithStyle(
-                SYSTEM_ULTRA_THIN_MATERIAL
-            )
-            view = ObjCClass("UIVisualEffectView").alloc().initWithEffect(effect)
-            view.userInteractionEnabled = False
-            view.accessibilityElementsHidden = True
-            self.native.addSubview(view)
-        view.frame = CGRectMake(x, 0, width, height)
-        return view
+    def rehint(self):
+        width, height, _ = rehint_imageview(self.interface.image, self.interface.style)
+        self.interface.intrinsic.width = width
+        self.interface.intrinsic.height = height
+
+
+ImageView = _ExtendedImageView if system_version() >= 26 else TogaImageView

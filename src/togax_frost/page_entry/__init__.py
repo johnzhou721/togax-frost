@@ -101,7 +101,7 @@ class WebView(_PageEntry, toga.WebView):
 
 
 class ImageView(_PageEntry, toga.ImageView):
-    """On iOS, fill the frame and blur only its horizontal extensions."""
+    """On iOS 26+, extend the image background into horizontal insets."""
 
     _entry_point = "ImageView"
 

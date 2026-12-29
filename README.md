@@ -104,6 +104,6 @@ An edge-touching Frost scroll view can extend its viewport through an inset. On 
 
 ## ImageView on iOS
 
-Use `togax_frost.ImageView(image, height=196)` for an aspect-fill image. The image can crop to fill the expanded frame. Frost places a native blur over just the added left and right strips. It requests no top or bottom extension. A parent page can still opt into top bleed independently.
+Use `togax_frost.ImageView(image, height=196)` for an aspect-fill image on iOS 26 and later. Frost disables automatic content placement on Apple’s [UIBackgroundExtensionView](https://developer.apple.com/documentation/uikit/uibackgroundextensionview). The image fills its original Pack rectangle. Only the wrapper extends into the left and right insets. UIKit supplies the continuation without stretching the image across those insets. A parent page can still opt into top bleed independently.
 
-The widget works directly on a page or inside a Frost vertical scroll view. A horizontal scroller consumes its own side insets, so images inside it receive no second extension. Other platforms use Toga's standard ImageView.
+The widget works directly on a page or inside a Frost vertical scroll view. A horizontal scroller consumes its own side insets, so images inside it receive no second extension. Earlier iOS releases and other platforms use Toga's standard ImageView.

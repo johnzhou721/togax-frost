@@ -13,8 +13,10 @@ Use a single orientation on iPad. Start phones in landscape. If Library opens fi
 
 ## 1. Frost Sidebar
 
-1. Leave **Gallery top bleed** off and **Safe mode** on. Look at the painting, scroll it partway offscreen and return. Expect a sharp center. Any blurred side strips should move with the painting and stop at its bottom. The image adds no top blur.
-2. Tap **Open static image** below **Open Coast study**. Toggle **Safe mode** off and back on. On a landscape phone, expect the side extensions to disappear and return. Rotate to the opposite landscape. Check both edges for a seam or leftover strip. On iPad show and hide Library. Only an overlapping sidebar should have artwork beneath it. A separate column or a zero inset needs no blur.
+On version 18 expect a regular Toga image throughout. On version 27 check the native extensions below.
+
+1. Leave **Gallery top bleed** off and **Safe mode** on. Look at the painting, scroll it partway offscreen and return. Expect a sharp center. Any side extensions should move with the painting and stop at its bottom. The image adds no top blur.
+2. Tap **Open static image** below **Open Coast study**. Toggle **Safe mode** off and back on. On a landscape phone running 27, expect the side extensions to disappear and return. The sharp image should align with ordinary content, with no extra top or bottom padding. Rotate to the opposite landscape. Check both edges for a seam or leftover strip. On iPad show and hide Library. On 27, only an overlapping sidebar should have artwork beneath it. A separate column or a zero inset needs no blur.
 3. Tap Back. On iPad, resize once if supported. Check that the gallery image and the first horizontal strip still line up. Tap **Disable sidebar**, then **Enable sidebar**. Expect no stale gap. On a phone return to portrait.
 
 ## 2. Frost Safe Area
