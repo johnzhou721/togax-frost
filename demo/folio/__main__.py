@@ -203,6 +203,29 @@ class Folio(toga.App):
             widget.detail_title = selection
             widget.detail = self.index(selection == "Favorites")
 
+    def print_note(self, photo):
+        path = self.paths.data / f"{photo.slug}.txt"
+
+        def save_note(field, **kwargs):
+            if field.value.strip():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(field.value, encoding="utf-8")
+            else:
+                path.unlink(missing_ok=True)
+
+        def finish(field, **kwargs):
+            # Losing focus saves the note, whether by Return or a tap outside.
+            field._impl.native.resignFirstResponder()
+
+        return toga.TextInput(
+            value=path.read_text(encoding="utf-8") if path.exists() else "",
+            placeholder="Add a note to this print…",
+            on_confirm=finish,
+            on_lose_focus=save_note,
+            margin=(0, 22, 8, 22),
+            height=44,
+        )
+
     def print_view(self, photo):
         page = frost.DetailContainer(on_show_detail=light_table, detail_bleed_top=False)
 
@@ -220,6 +243,7 @@ class Folio(toga.App):
                 toga.Box(direction=ROW, flex=1, children=[picture(photo, flex=1)]),
                 ribbon(photo),
                 heading("PHOTOGRAPH BY", photo.author),
+                self.print_note(photo),
                 toga.Box(
                     direction=ROW,
                     margin=(0, 12, 12, 12),

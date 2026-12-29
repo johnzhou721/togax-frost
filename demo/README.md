@@ -5,7 +5,7 @@ Folio is an offline gallery of ten [CC0 photographs](CREDITS.md). The app uses F
 ## A 30-second tour
 
 1. On a wide iPad, show Library and check that the cover extends behind the sidebar while its subject stays in the gallery. Hide Library to restore the full width. Scroll slowly and pull down to stretch the cover. Watch the cover pass beneath the navigation bar, then swipe across **In the garden**.
-2. Tap **First bloom** below its photograph. Save the print, then tap **Light table**. Tap the color swatches to change the surround and read each hex value.
+2. Tap **First bloom** below its photograph. Tap **Add a note to this print…** and type a few words. The photo should shrink to keep the note and controls above the docked keyboard. Press Return or tap outside to save the note locally. Clear the text to delete it. Save the print, then tap **Light table**. Tap the color swatches to change the surround and read each hex value.
 3. Go back twice. Scroll down to the color index. Tap a title to move directly to its light table.
 4. Open **Favorites** at the bottom of the gallery. Favorites persist locally. Both lists support Save and Remove swipe actions.
 
