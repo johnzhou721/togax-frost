@@ -20,13 +20,17 @@ class EdgeBoxImpl(_NavigationEdge, IOSBox):
 class EdgeBox(toga.Box):
     """Extend the background while keeping children in their Pack bounds."""
 
-    def __init__(self, *, scroll_vertical=False, **kwargs):
+    def __init__(
+        self, *, scroll_vertical=False, ignore_edge_permissions=False, **kwargs
+    ):
+        self.ignore_edge_permissions = ignore_edge_permissions
         self.scroll_vertical = scroll_vertical
         super().__init__(**kwargs)
 
     def _create(self):
         impl = EdgeBoxImpl(interface=self)
         impl.scroll_vertical = self.scroll_vertical
+        impl.ignore_edge_permissions = self.ignore_edge_permissions
         return impl
 
 
@@ -110,6 +114,7 @@ def light_table(page, selection, **kwargs):
     page.detail_title = "Light table"
     mat = EdgeBox(
         scroll_vertical=True,
+        ignore_edge_permissions=True,
         direction=COLUMN,
         flex=1,
         background_color=photo.colors[0],

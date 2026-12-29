@@ -9,6 +9,7 @@ class _NavigationEdge:
     _tracked_edges = frozenset()
     scroll_vertical = True
     scroll_horizontal = False
+    ignore_edge_permissions = False
 
     @property
     def _scroll_view(self):
@@ -38,8 +39,10 @@ class _NavigationEdge:
         widget = self.interface
         if widget.style.visibility == HIDDEN or widget.style.display == NONE:
             return False
-        # A side-only image never competes to drive a legacy bar.
-        if not self.scroll_vertical and self._scroll_view is None:
+        # Decorative backgrounds never compete to drive a legacy bar.
+        if (
+            self.ignore_edge_permissions or not self.scroll_vertical
+        ) and self._scroll_view is None:
             return True
         # Scroll documents only forward safe edges. Their sibling strips
         # never compete to drive a legacy navigation bar.
@@ -67,17 +70,23 @@ class _NavigationEdge:
         self._bleed_top = False
         if container and width > 0 and height > 0 and self._eligible():
             self._bleed_top = container.bleed_top and y == 0
-            if container.allow_top_blur and y == 0:
+            # A background can fill reserved space without moving Pack children.
+            force = self.ignore_edge_permissions and self._scroll_view is None
+            if y == 0 and (container.allow_top_blur or (force and not self._bleed_top)):
                 if self.scroll_vertical or (self._can_relay and container.relay_top):
                     assert not container.bleed_top and container.top_inset >= 0
                     top = container.top_inset
-            if container.allow_bottom_blur and y + height + 1 >= container.height:
+            if y + height + 1 >= container.height and (
+                force or container.allow_bottom_blur
+            ):
                 if self.scroll_vertical or (self._can_relay and container.relay_bottom):
                     bottom = container.bottom_inset
-            if container.allow_left_blur and x == 0:
+            if (force or container.allow_left_blur) and x == 0:
                 if self.scroll_horizontal or (self._can_relay and container.relay_left):
                     left = container.left_inset
-            if container.allow_right_blur and x + width + 1 >= container.width:
+            if x + width + 1 >= container.width and (
+                force or container.allow_right_blur
+            ):
                 if self.scroll_horizontal or (
                     self._can_relay and container.relay_right
                 ):
