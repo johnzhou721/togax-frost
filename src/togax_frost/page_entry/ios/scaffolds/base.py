@@ -1,21 +1,14 @@
-"""Install PageEntry hooks for Toga's standard iOS scaffold."""
+"""Register one iOS implementation for Toga and PageEntry scaffolds."""
 
-from functools import wraps
+import toga
+from toga_iOS.scaffolds.base import Scaffold as TogaScaffold
 
-from toga_iOS.scaffolds.base import Scaffold
-
-_init = Scaffold.__init__
-_push = Scaffold.push
-toga_notify_resize = Scaffold.notify_resize
-_pushed_native_layout = Scaffold.pushed_native_layout
+from .appearance import apply_bleed, page_edges_changed
+from .safe_area import apply_safe_area
 
 
 def bind_page(page):
-    """Return True when a scaffold page first acquires its owner.
-
-    A root can predate the import of Frost. A push can trigger native layout
-    before the new page is returned. A detail context must never become a page.
-    """
+    """Native layout can run before push returns. Only pages own themselves."""
     if page.scaffold_page is None:
         page.scaffold_page = page
         return True
@@ -23,42 +16,52 @@ def bind_page(page):
     return False
 
 
-@wraps(_init)
-def _init_scaffold(self, interface):
-    _init(self, interface)
-    bind_page(self.container)
+@toga.register_impl("Scaffold")
+class Scaffold(TogaScaffold):
+    def __init__(self, interface):
+        super().__init__(interface)
+        bind_page(self.container)
 
+    def push(self, widget, title, on_pop):
+        page = super().push(widget, title, on_pop)
+        bind_page(page)
+        return page
 
-@wraps(_push)
-def _push_page(self, widget, title, on_pop):
-    page = _push(self, widget, title, on_pop)
-    bind_page(page)
-    return page
+    def refresh_layout(self):
+        for page in [self.container, *self.pushed_containers]:
+            page.native.setNeedsLayout()
 
+    def apply_page_edges(self, container):
+        if hasattr(self.interface, "safe_mode"):
+            apply_safe_area(container, self.interface.safe_mode)
+        if hasattr(self.interface, "bleed_top"):
+            apply_bleed(self, container)
+        return page_edges_changed(container)
 
-@wraps(toga_notify_resize)
-def _root_layout(self, container):
-    if bind_page(container):
-        # An existing Toga root may already have been laid out at this size.
-        # Its detail contexts need one refresh to inherit the new owner.
-        self.last_refreshed_size = None
-    container.allow_top_blur = (
-        not self.navigation_bar_hidden and not container.bleed_top
-    )
-    return toga_notify_resize(self, container)
+    def notify_resize(self, container):
+        bind_page(container)
+        container.allow_top_blur = not self.navigation_bar_hidden
+        if self.apply_page_edges(container):
+            self.last_refreshed_size = None
+        super().notify_resize(container)
 
+    def notify_pushed_resize(self, container):
+        # UIKit can report safe-area changes after Toga detaches a popped page.
+        if container.content is None:
+            return
+        bind_page(container)
+        container.allow_top_blur = True
+        if self.apply_page_edges(container):
+            container.last_refreshed_size = None
+        super().notify_pushed_resize(container)
 
-@wraps(_pushed_native_layout)
-def _pushed_layout(self, container):
-    # UIKit can report safe-area changes after Toga detaches a popped page.
-    if container.content is None:
-        return
-    bind_page(container)
-    container.allow_top_blur = True
-    return _pushed_native_layout(self, container)
-
-
-Scaffold.__init__ = _init_scaffold
-Scaffold.push = _push_page
-Scaffold.notify_resize = _root_layout
-Scaffold.pushed_native_layout = _pushed_layout
+    def push_detail(self, detail):
+        page = self.push(
+            detail.interface.detail._impl,
+            title=detail.interface.detail_title,
+            on_pop=detail.detail_hidden,
+        )
+        page.detail_container = detail.interface
+        # UIKit may have laid out the page before push returned.
+        page.native.setNeedsLayout()
+        return page

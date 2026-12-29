@@ -1,5 +1,6 @@
 import asyncio
 import os
+import sys
 import traceback
 from collections import Counter
 
@@ -11,7 +12,6 @@ from toga.scaffolds.base import Scaffold as Plain
 from toga.widgets.base import Widget
 from toga_iOS.container import ControlledContainer
 from toga_iOS.scaffolds.base import Scaffold as Native
-from togax_frost import page_entry as frost
 
 mode = os.environ.get("PROBE_MODE", "bleed")
 quick = "quick" in mode
@@ -45,40 +45,80 @@ def newcase(name):
     m.case = name
 
 
-def track_layout(cls, name):
-    orig = getattr(cls, name)
-
-    def wrapper(self, p):
-        layouts[id(p)] += 1
-        return orig(self, p)
-
-    setattr(cls, name, wrapper)
+def observe_layout(frame, event, arg):
+    # Observe native callbacks without replacing any scaffold methods.
+    if event == "call" and frame.f_code.co_name in (
+        "on_native_layout",
+        "pushed_native_layout",
+    ):
+        page = frame.f_locals.get("container", frame.f_locals.get("page"))
+        if isinstance(page, ControlledContainer):
+            layouts[id(page)] += 1
+    if (
+        "sync" in mode
+        and event == "return"
+        and frame.f_code is Native.update_navigation_bar.__code__
+    ):
+        scaffold = frame.f_locals["self"]
+        page = scaffold.current_container
+        if (
+            scaffold.pushed_containers
+            and page.controller == frame.f_locals["controller"]
+        ):
+            m.log("force-layout", page=id(page), before=page.scaffold_page is page)
+            page.native.setNeedsLayout()
+            page.native.layoutIfNeeded()
+            m.log("forced-layout", page=id(page), after=page.scaffold_page is page)
 
 
 class LayoutProbe(toga.App):
     def startup(self):
         m.log("start", mode=mode, assertions=__debug__)
-        if mode == "live-plain":
-            self.main_window = toga.MainWindow(title="Existing Toga app")
-            self.early = Plain(toga.Box())
-            self.main_window.content = self.early
-            self.main_window.show()
-            self.loop.create_task(self.live_import())
-            return
         if late:
             self.main_window = toga.MainWindow(title="Early")
             self.early = Plain(toga.Box())
             self.main_window.content = self.early
-        from sidebar.page_entry import SplitScaffoldImpl
+            original = self.early._impl
 
+        methods = (
+            Native.__init__,
+            Native.push,
+            Native.notify_resize,
+            Native.notify_pushed_resize,
+        )
+        from togax_frost import page_entry as frost
         from togax_frost.libs.ios import supports_liquid_glass, system_version
+        from togax_frost.page_entry.ios import Scaffold as Registered
 
+        check(
+            "native class untouched",
+            methods
+            == (
+                Native.__init__,
+                Native.push,
+                Native.notify_resize,
+                Native.notify_pushed_resize,
+            ),
+        )
+        if late:
+            check(
+                "existing scaffold untouched",
+                type(original) is Native and self.early._impl is original,
+            )
+            self.early = Plain(toga.Box())
+            self.main_window.content = self.early
+            check("new scaffold registered", type(self.early._impl) is Registered)
+        if mode == "live-plain":
+            self.main_window = toga.MainWindow(title="Existing Toga app")
+            self.early = Plain(toga.Box())
+            check("plain scaffold registered", type(self.early._impl) is Registered)
+            self.main_window.content = self.early
+            self.main_window.show()
+            self.loop.create_task(self.live_import())
+            return
+        sys.setprofile(observe_layout)
         self.glass = supports_liquid_glass()
         m.log("platform", glass=self.glass, ios=system_version())
-        track_layout(Native, "on_native_layout")
-        track_layout(Native, "pushed_native_layout")
-        track_layout(SplitScaffoldImpl, "pushed_native_layout")
-        track_layout(SplitScaffoldImpl, "on_native_layout")
         if not late:
             self.main_window = toga.MainWindow(title="Layout probe")
         if mode == "safe":
@@ -139,6 +179,12 @@ class LayoutProbe(toga.App):
             self.page = Demo.page.__get__(self)
             self.stack.content = self.page()
             self.main_window.content = self.stack
+        if mode in ("safe", "split"):
+            from sidebar.page_entry import SplitScaffoldImpl
+
+            check(
+                "split scaffold registered", type(self.split._impl) is SplitScaffoldImpl
+            )
         self.main_window.show()
         self.loop.create_task(self.run_cases())
 
@@ -224,22 +270,6 @@ class LayoutProbe(toga.App):
         )
         return p
 
-    def early_callback(self):
-        # Deliberately request synchronous layout in willShow, before push returns.
-        s = self.impl
-        original = s.update_navigation_bar
-
-        def will_show(controller):
-            original(controller)
-            if s.pushed_containers and s.current_container.controller == controller:
-                page = s.current_container
-                m.log("force-layout", page=id(page), before=page.scaffold_page is page)
-                page.native.setNeedsLayout()
-                page.native.layoutIfNeeded()
-                m.log("forced-layout", page=id(page), after=page.scaffold_page is page)
-
-        s.update_navigation_bar = will_show
-
     async def run_cases(self):
         try:
             await asyncio.sleep(1.3)
@@ -247,7 +277,6 @@ class LayoutProbe(toga.App):
                 from toga_iOS.libs import UIView
 
                 UIView.setAnimationsEnabled(False)
-                self.early_callback()
             if mode == "safe":
                 await self.safe_cases()
             elif raw:
@@ -260,6 +289,7 @@ class LayoutProbe(toga.App):
             errors.append((m.case, "exception"))
             m.log("exception", trace=traceback.format_exc())
         finally:
+            sys.setprofile(None)
             m.log(
                 "done",
                 mode=mode,
@@ -609,6 +639,8 @@ class LayoutProbe(toga.App):
     async def sidebar(self):
         from sidebar.__main__ import PALETTES
         from sidebar.scaffold import PRIMARY
+
+        from togax_frost import page_entry as frost
 
         for i, name in enumerate(["split", "single", "re-enabled"]):
             s = self.impl

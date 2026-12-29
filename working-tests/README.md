@@ -25,7 +25,8 @@ Start upright in a full-screen window. Leave the simulator alone while the probe
 | bleed-edges-rotate | Changes insets without changing width, checks scroll endpoints and legacy scrim opacity, pushes twice with a hidden root bar, changes the detail override, rotates left, right and upright. |
 | safe | Exercises static, vertical, horizontal and nested layouts with both scaffolds and both safe-mode settings. |
 | split | Switches between split and single navigation, toggles the bar, pushes studies, images and lists, and hides and shows the primary column on expanded iPads. |
-| live-plain | Loads the Frost backend after an ordinary Toga window is visible. Checks context ownership and inset propagation before and after navigation. |
+| live-plain | Attaches Frost content to a visible Toga window created after registration. Checks context ownership and inset propagation before and after navigation. |
+| late-plain | Creates a plain scaffold before importing PageEntry, checks that its implementation stays untouched, then verifies registration on a fresh scaffold. |
 
 For a short run, append `--suite quick --suite live-plain`. These cases also simulate a late native layout callback after popping a page. The probe invalidates the detached page's last size to force the old refresh path. This tests the guard deterministically without trying to reproduce UIKit timing. Use `--suite bleed-edges` for the main layout suite without rotation.
 

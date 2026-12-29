@@ -262,7 +262,12 @@ class SplitScaffold(BaseScaffold):
         self.content = content
 
     def _create(self):
-        return SplitScaffoldImpl(self)
+        # The standalone example has no installed backend entry point.
+        try:
+            impl = self.factory.SplitScaffold
+        except NotImplementedError:
+            impl = SplitScaffoldImpl
+        return impl(self)
 
     @property
     def content(self):

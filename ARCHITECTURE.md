@@ -2,7 +2,7 @@
 
 Frost supplies optional Toga widgets. PageEntry lets a native scrolling surface reach beneath navigation chrome while keeping the first and last items readable. UIKit draws the visual effect. Toga owns layout, controller containment and navigation. Frost decides which physical edges each opt-in widget may cover.
 
-This guide describes PageEntry with [the Toga fork at 12f592f0a](https://github.com/johnzhou721/toga/tree/12f592f0a932a362b7bf1f02fdb88c2feebffd3f). The [Sidebar example](https://github.com/johnzhou721/togax-frost/tree/257265768f3daf3b6a8f44d3024daeacf710d7c0/examples/sidebar) is on a separate branch.
+This guide describes PageEntry with [the Toga fork at 0a3f307](https://github.com/johnzhou721/toga/tree/0a3f307f070e3f6de77fadf42d20031f989c36c9) and the [Sidebar example](examples/sidebar).
 
 ## Top bleed and the legacy navigation scrim
 
@@ -17,16 +17,16 @@ This guide describes PageEntry with [the Toga fork at 12f592f0a](https://github.
 | Public API | [Exports](src/togax_frost/__init__.py) and [PageEntry classes](src/togax_frost/page_entry/__init__.py) inherit Toga's constructors, properties and events. |
 | Platform selection | [Package metadata](pyproject.toml) maps the `togax_frost.backend.toga_iOS` group to [the iOS backend](src/togax_frost/page_entry/ios/__init__.py). |
 | Runtime and SDK | [iOS compatibility](src/togax_frost/libs/ios.py) selects a design path. [UIKit bindings](src/togax_frost/libs/uikit.py) hold native names and constants. |
-| Page ownership | [Standard scaffold wrappers](src/togax_frost/page_entry/ios/scaffolds/base.py) mark root and pushed pages. [Container extensions](src/togax_frost/page_entry/ios/container.py) store permissions and bind legacy scroll views. |
+| Page ownership | [Registered scaffold implementation](src/togax_frost/page_entry/ios/scaffolds/base.py) marks root and pushed pages. [Container extensions](src/togax_frost/page_entry/ios/container.py) store permissions and bind legacy scroll views. |
 | Geometry | [`_NavigationEdge`](src/togax_frost/page_entry/ios/base.py) chooses edges, manages tracking and expands native bounds. [Widget implementations](src/togax_frost/page_entry/ios/widgets.py) decide which information crosses a viewport boundary. |
 | Swipe behavior | [DetailedList](src/togax_frost/page_entry/ios/detailedlist.py) installs a table controller subclass and an independent pan observer. |
 | Desktop export | [RenderCanvas](src/togax_frost/auxiliary/render_canvas.py) has its own backend implementations. It shares package discovery with PageEntry and has no role in page layout. |
 
 ### Import and installation boundaries
 
-The public classes use `_PageEntry._create()` to resolve the class named by `_entry_point` via `get_factory("togax_frost")`. A `NotImplementedError` from lookup or construction falls back to the ordinary Toga implementation. This assumes Toga implements the widget on that platform. When debugging an unexpected stock view, inspect the resolved implementation and installed entry points first.
+The opt-in widgets use `_PageEntry._create()` to resolve the class named by `_entry_point` via `get_factory("togax_frost")`. A `NotImplementedError` from lookup or construction falls back to the ordinary Toga implementation. This assumes Toga implements the widget on that platform. When debugging an unexpected stock view, inspect the resolved implementation and installed entry points first.
 
-The **iOS backend import** installs extensions on Toga's `Container` and wraps four standard `Scaffold` methods. This is process-wide. Ordinary containers inherit false flags and no owner. Ordinary Toga widgets continue using their own implementations. The backend imports these hooks before loading the concrete widgets. Avoid reloading the hook modules in a live app because the wrappers capture the previously installed methods.
+Import PageEntry on iOS before creating the first scaffold. The import installs container metadata and registers a single subclass through `toga.register_impl("Scaffold")`. Both ordinary Toga and Frost scaffolds created afterwards use this implementation. Existing instances keep their original implementation. The Sidebar example registers its own `SplitScaffold` implementation when its PageEntry adapter loads.
 
 The [example requirements](examples/pageentry/pyproject.toml) take Travertino, core and iOS together from the fork's moving `dev` branch. The package's core version floor alone cannot guarantee the requisite backend hooks. Record the resolved revisions for comparisons. Refresh the installed requirements when entry points, Frost or the fork change. See the [build instructions](README.md).
 
@@ -47,7 +47,7 @@ Scene window
 
 There are two independent ownership questions.
 
-1. **Who is the UIKit parent?** Toga's [container](https://github.com/johnzhou721/toga/blob/12f592f0a932a362b7bf1f02fdb88c2feebffd3f/iOS/src/toga_iOS/container.py) propagates the nearest controlled container through ordinary contexts and documents. A prebuilt subtree may acquire its parent later. When the owner changes, Toga rebinds existing content so [controller widgets](https://github.com/johnzhou721/toga/blob/12f592f0a932a362b7bf1f02fdb88c2feebffd3f/iOS/src/toga_iOS/widgets/base.py) can detach and attach in order. A tab owns its own children.
+1. **Who is the UIKit parent?** Toga's [container](https://github.com/johnzhou721/toga/blob/0a3f307f070e3f6de77fadf42d20031f989c36c9/iOS/src/toga_iOS/container.py) propagates the nearest controlled container through ordinary contexts and documents. A prebuilt subtree may acquire its parent later. When the owner changes, Toga rebinds existing content so [controller widgets](https://github.com/johnzhou721/toga/blob/0a3f307f070e3f6de77fadf42d20031f989c36c9/iOS/src/toga_iOS/widgets/base.py) can detach and attach in order. A tab owns its own children.
 2. **Who owns an edge effect?** Frost's `scaffold_page` points at the page to which a legacy tracking call belongs. Only that page points to itself. A Frost detail context forwards the page reference. A plain document can inherit a controller for its children without inheriting page blur. A document can forward eligible insets independently on each edge.
 
 For a controller-backed child, add the child controller before its view and finish with `didMoveToParentViewController:`. On removal call `willMoveToParentViewController:nil`, detach the view and constraints, then remove the controller. Toga performs these operations. Repeating them in Frost would give two layers responsibility for the same lifecycle.
@@ -58,10 +58,12 @@ For a controller-backed child, add the child controller before its view and fini
 | --- | --- | --- |
 | After `Scaffold.__init__` | Mark the root as its own page. | Construct the root, navigation controller and delegate. |
 | After `Scaffold.push` | Mark and return the newly created page. | Attach the widget, assign the title and pop callback, and initiate the push. |
-| Before `notify_resize` | Reassert the root reference. Permit top coverage only if the bar is visible. | The native layout has calculated the top inset. Notify and refresh when available size changes. |
-| Before `pushed_native_layout` | Reassert that page's reference and permit top coverage. | Measure the bar's lower edge and refresh the pushed page on size change. |
+| `notify_resize` | Bind the root and allow top blur when the navigation bar is visible. | Toga has measured the inset. Its resize hook refreshes the root when needed. |
+| `notify_pushed_resize` | Bind the attached page and allow top blur even when the root bar is hidden. | Toga has measured the pushed bar. Its resize hook refreshes the page when needed. |
 
-A hidden root can still have a status-bar inset. This reserves readable space without granting permission to extend. A pushed page shows a navigation bar even in that window. The [Toga navigation delegate](https://github.com/johnzhou721/toga/blob/12f592f0a932a362b7bf1f02fdb88c2feebffd3f/iOS/src/toga_iOS/scaffolds/base.py) updates the bar again after interactive navigation and detaches popped pages. An interactive Back can be cancelled. Both pages need valid independent state while visible.
+Both hooks establish permissions first. They apply safe area, then top bleed, only when the interface exposes each corresponding property. A change in edge state invalidates the cached size before the hook calls `super()`, so a same-size change can trigger a refresh.
+
+A hidden root can still have a status-bar inset. This reserves readable space without granting permission to extend. A pushed page shows a navigation bar even in that window. The [Toga navigation delegate](https://github.com/johnzhou721/toga/blob/0a3f307f070e3f6de77fadf42d20031f989c36c9/iOS/src/toga_iOS/scaffolds/base.py) updates the bar again after interactive navigation and detaches popped pages. An interactive Back can be cancelled. Both pages need valid independent state while visible.
 
 ## From layout to native bounds
 
@@ -116,7 +118,7 @@ Calling `track_scroll_view(widget)` with no distances requests an empty edge set
 
 ### Ordinary scrolling
 
-Toga uses `ScrollableAxes` for the native adjustment policy. Its [scroll delegate](https://github.com/johnzhou721/toga/blob/12f592f0a932a362b7bf1f02fdb88c2feebffd3f/iOS/src/toga_iOS/widgets/scrollcontainer.py) calls the implementation's `update_insets()` when the adjusted values change. The ordinary implementation records both horizontal deductions in `right_inset` and both vertical deductions in `bottom_inset`. UIKit already positions the origin. Splitting the same adjustment into additional logical top and left shifts would apply it twice.
+Toga uses `ScrollableAxes` for the native adjustment policy. Its [scroll delegate](https://github.com/johnzhou721/toga/blob/0a3f307f070e3f6de77fadf42d20031f989c36c9/iOS/src/toga_iOS/widgets/scrollcontainer.py) calls the implementation's `update_insets()` when the adjusted values change. The ordinary implementation records both horizontal deductions in `right_inset` and both vertical deductions in `bottom_inset`. UIKit already positions the origin. Splitting the same adjustment into additional logical top and left shifts would apply it twice.
 
 The document fills the usable area. Enabled axes can grow to fit the content layout. The frame must also grow so controls outside the starting viewport receive touches. Directional bounce is independent of persistent scroll range. For an enabled axis, logical position is native offset plus adjusted left or top, and writing it uses the inverse. The maximum is the nonnegative difference between content extent and usable extent, converted to an integer. The current horizontal API measures from the physical left even in RTL.
 
@@ -144,7 +146,7 @@ If the native adjustment is zero, the document starts at zero and scroll width i
 
 ## Adding a scaffold
 
-The [split implementation](https://github.com/johnzhou721/togax-frost/blob/257265768f3daf3b6a8f44d3024daeacf710d7c0/examples/sidebar/sidebar/scaffold.py) and [its adapter](https://github.com/johnzhou721/togax-frost/blob/257265768f3daf3b6a8f44d3024daeacf710d7c0/examples/sidebar/sidebar/page_entry.py) are example-local. A new scaffold has to supply the page contract itself.
+The [split implementation](examples/sidebar/sidebar/scaffold.py) and [its adapter](examples/sidebar/sidebar/page_entry.py) are example-local. A new scaffold has to supply the page contract itself.
 
 - Give each page a controller and distinct owner reference. Set `page.scaffold_page = page`. Measure the actual bar in the content stack and set permissions before deciding whether the available size has changed. The standard wrappers only cover Toga’s standard scaffold.
 - Distinguish a visible overlapping sidebar from a phone cutout. In the example, require Glass, regular width, the child in an expanded split environment, an uncollapsed split showing the primary beside the secondary, and measurable leading overlap. Apply only that leading side. In RTL it is the right side. Write zero to both sides when collapsed or hidden. Preserve a zero overlap for tiled layouts.
@@ -154,7 +156,7 @@ The [split implementation](https://github.com/johnzhou721/togax-frost/blob/25726
 
 ## DetailedList interaction rules
 
-Frost overrides `create()` because Toga constructs its table controller directly. Compare the [base implementation](https://github.com/johnzhou721/toga/blob/12f592f0a932a362b7bf1f02fdb88c2feebffd3f/iOS/src/toga_iOS/widgets/detailedlist.py) when updating the dependency. Preserve controller and interface references, delegate, separator, action flags, default cell colors, detail indicator and constraints. The subclass inherits Toga's data, action and selection callbacks. Scope new interaction policy to the Frost table.
+Frost overrides `create()` because Toga constructs its table controller directly. Compare the [base implementation](https://github.com/johnzhou721/toga/blob/0a3f307f070e3f6de77fadf42d20031f989c36c9/iOS/src/toga_iOS/widgets/detailedlist.py) when updating the dependency. Preserve controller and interface references, delegate, separator, action flags, default cell colors, detail indicator and constraints. The subclass inherits Toga's data, action and selection callbacks. Scope new interaction policy to the Frost table.
 
 **Selection, highlight and editing are independent.** A cell can still look gray after its selected flag is clear. An editing session can end and restart during the same pan. A legitimate selection on a different row should survive.
 

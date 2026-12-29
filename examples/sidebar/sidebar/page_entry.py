@@ -1,10 +1,8 @@
 """Opt the example's secondary navigation stack into sidebar underlap."""
 
-from functools import wraps
-
+import toga
 from togax_frost.libs.ios import supports_liquid_glass
 from togax_frost.libs.uikit import UIUserInterfaceLayoutDirectionRightToLeft
-from togax_frost.page_entry import ios  # noqa: F401 - install standard page hooks
 from togax_frost.page_entry.ios.scaffolds.appearance import (
     apply_bleed,
     page_edges_changed,
@@ -37,18 +35,10 @@ def sidebar_visible(split, traits):
     )
 
 
-# Standard PageEntry support for every split scaffold, including plain Toga.
-_measure_page = TogaSplitScaffoldImpl.measure_page
-
-
-@wraps(_measure_page)
-def _measure_page_with_edges(self, page):
-    _measure_page(self, page)
-    bind_page(page)
-    page.allow_top_blur = not (page is self.container and self.navigation_bar_hidden)
+def apply_sidebar(scaffold, page):
     safe = page.native.safeAreaInsets
     # The standard hook reserves only the visible sidebar.
-    split = self.nav_controller
+    split = scaffold.nav_controller
     visible = sidebar_visible(split, page.native.traitCollection)
     rtl = (
         split.view.effectiveUserInterfaceLayoutDirection
@@ -62,27 +52,31 @@ def _measure_page_with_edges(self, page):
     page.allow_right_blur = page.relay_right = right
 
 
-TogaSplitScaffoldImpl.measure_page = _measure_page_with_edges
-
-
-# Only the Frost subclass opts into safe mode and top bleed.
+@toga.register_impl("SplitScaffold")
 class SplitScaffoldImpl(TogaSplitScaffoldImpl):
     def apply_page_edges(self, page):
-        apply_safe_area(
-            page,
-            self.interface.safe_mode,
-            left=(page.left_inset, page.allow_left_blur, page.relay_left),
-            right=(page.right_inset, page.allow_right_blur, page.relay_right),
-        )
-        apply_bleed(self, page)
+        apply_sidebar(self, page)
+        if hasattr(self.interface, "safe_mode"):
+            apply_safe_area(
+                page,
+                self.interface.safe_mode,
+                left=(page.left_inset, page.allow_left_blur, page.relay_left),
+                right=(page.right_inset, page.allow_right_blur, page.relay_right),
+            )
+        if hasattr(self.interface, "bleed_top"):
+            apply_bleed(self, page)
         if page_edges_changed(page):
             page.last_refreshed_layout = None
 
     def notify_resize(self, page):
+        bind_page(page)
+        page.allow_top_blur = not self.navigation_bar_hidden
         self.apply_page_edges(page)
         super().notify_resize(page)
 
     def notify_pushed_resize(self, page):
+        bind_page(page)
+        page.allow_top_blur = True
         self.apply_page_edges(page)
         super().notify_pushed_resize(page)
 
@@ -122,6 +116,3 @@ class SplitScaffold(TogaSplitScaffold):
     def bleed_top(self, value):
         self._bleed_top = bool(value)
         self._impl.layout_pages()
-
-    def _create(self):
-        return SplitScaffoldImpl(self)

@@ -1,8 +1,13 @@
 """Opt-in Toga widgets that scroll beneath the system navigation bar."""
 
 import toga
-from toga.platform import get_factory
+from toga.platform import current_platform, get_factory
 from toga.scaffolds.base import Scaffold as TogaScaffold
+
+# Toga selects an implementation at scaffold construction, before any widgets
+# necessarily exist. Register as soon as the app imports PageEntry on iOS.
+if current_platform == "iOS":
+    from . import ios  # noqa: F401
 
 __all__ = [
     "DetailContainer",
@@ -24,10 +29,8 @@ class _PageEntry:
             return super()._create()
 
 
-class Scaffold(_PageEntry, TogaScaffold):
+class Scaffold(TogaScaffold):
     """A navigation stack whose pages can start behind the system bars."""
-
-    _entry_point = "Scaffold"
 
     def __init__(self, content=None, *, bleed_top=False, safe_mode=True):
         self._safe_mode = bool(safe_mode)
