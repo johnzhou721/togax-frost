@@ -49,12 +49,7 @@ def track_layout(cls, name):
     orig = getattr(cls, name)
 
     def wrapper(self, p):
-        if not (
-            cls is Native
-            and name == "pushed_native_layout"
-            and type(self) is not Native
-        ):
-            layouts[id(p)] += 1
+        layouts[id(p)] += 1
         return orig(self, p)
 
     setattr(cls, name, wrapper)
@@ -77,13 +72,12 @@ class LayoutProbe(toga.App):
         from sidebar.page_entry import SplitScaffoldImpl
 
         from togax_frost.libs.ios import supports_liquid_glass, system_version
-        from togax_frost.page_entry.ios.scaffolds.bleed import Scaffold
 
         self.glass = supports_liquid_glass()
         m.log("platform", glass=self.glass, ios=system_version())
         track_layout(Native, "on_native_layout")
         track_layout(Native, "pushed_native_layout")
-        track_layout(Scaffold, "pushed_native_layout")
+        track_layout(SplitScaffoldImpl, "pushed_native_layout")
         track_layout(SplitScaffoldImpl, "on_native_layout")
         if not late:
             self.main_window = toga.MainWindow(title="Layout probe")

@@ -38,6 +38,16 @@ def page_edges(page):
     )
 
 
+def page_edges_changed(page):
+    # Native layout has already overwritten top_inset. Compare completed
+    # layouts so a steady bleeding page doesn't refresh on every callback.
+    edges = page_edges(page)
+    if edges == getattr(page, "_last_page_edges", None):
+        return False
+    page._last_page_edges = edges
+    return True
+
+
 def apply_bleed(scaffold, page):
     """Apply explicit top bleed after safe-area adjustment."""
     hidden_root = page is scaffold.container and scaffold.navigation_bar_hidden

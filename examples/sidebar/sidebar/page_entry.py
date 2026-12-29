@@ -5,7 +5,10 @@ from functools import wraps
 from togax_frost.libs.ios import supports_liquid_glass
 from togax_frost.libs.uikit import UIUserInterfaceLayoutDirectionRightToLeft
 from togax_frost.page_entry import ios  # noqa: F401 - install standard page hooks
-from togax_frost.page_entry.ios.scaffolds.appearance import apply_bleed, page_edges
+from togax_frost.page_entry.ios.scaffolds.appearance import (
+    apply_bleed,
+    page_edges_changed,
+)
 from togax_frost.page_entry.ios.scaffolds.base import bind_page
 from togax_frost.page_entry.ios.scaffolds.safe_area import apply_safe_area
 
@@ -57,7 +60,6 @@ def _measure_page_with_edges(self, page):
     right = page.right_inset > 0
     page.allow_left_blur = page.relay_left = left
     page.allow_right_blur = page.relay_right = right
-    return page.width, page.height
 
 
 TogaSplitScaffoldImpl.measure_page = _measure_page_with_edges
@@ -65,9 +67,7 @@ TogaSplitScaffoldImpl.measure_page = _measure_page_with_edges
 
 # Only the Frost subclass opts into safe mode and top bleed.
 class SplitScaffoldImpl(TogaSplitScaffoldImpl):
-    def measure_page(self, page):
-        previous = page_edges(page)
-        super().measure_page(page)
+    def apply_page_edges(self, page):
         apply_safe_area(
             page,
             self.interface.safe_mode,
@@ -75,9 +75,16 @@ class SplitScaffoldImpl(TogaSplitScaffoldImpl):
             right=(page.right_inset, page.allow_right_blur, page.relay_right),
         )
         apply_bleed(self, page)
-        if previous != page_edges(page):
-            page.last_refreshed_size = None
-        return page.width, page.height
+        if page_edges_changed(page):
+            page.last_refreshed_layout = None
+
+    def notify_resize(self, page):
+        self.apply_page_edges(page)
+        super().notify_resize(page)
+
+    def notify_pushed_resize(self, page):
+        self.apply_page_edges(page)
+        super().notify_pushed_resize(page)
 
     def push_detail(self, detail):
         page = self.push(

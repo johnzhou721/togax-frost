@@ -121,11 +121,14 @@ class SplitScaffoldImpl:
         for page in [self.container, *self.pushed_containers]:
             page.native.setNeedsLayout()
 
-    def create_page(self):
+    def create_page(self, *, pushed=False):
         page = ControlledContainer(
-            on_refresh=self.content_refreshed, on_native_layout=self.on_native_layout
+            on_refresh=self.content_refreshed,
+            on_native_layout=self.pushed_native_layout
+            if pushed
+            else self.on_native_layout,
         )
-        page.last_refreshed_size = None
+        page.last_refreshed_layout = None
         return page
 
     def content_refreshed(self, page):
@@ -155,17 +158,28 @@ class SplitScaffoldImpl:
                 if safe.top >= height:
                     page.top_inset = height
 
-        return page.width, page.height
-
     def on_native_layout(self, page):
-        # A sidebar can change sides without changing the available size.
-        previous_sides = page.left_inset, page.right_inset
-        size = self.measure_page(page)
-        if previous_sides != (page.left_inset, page.right_inset):
-            page.last_refreshed_size = None
-        if page.content is None or size == page.last_refreshed_size:
+        self.measure_page(page)
+        self.notify_resize(page)
+
+    def pushed_native_layout(self, page):
+        if page.content is None:
             return
-        page.last_refreshed_size = size
+        self.measure_page(page)
+        self.notify_pushed_resize(page)
+
+    def notify_resize(self, page):
+        self._refresh_page(page)
+
+    def notify_pushed_resize(self, page):
+        self._refresh_page(page)
+
+    def _refresh_page(self, page):
+        # A sidebar can change sides without changing the available size.
+        layout = page.width, page.height, page.left_inset, page.right_inset
+        if page.content is None or layout == page.last_refreshed_layout:
+            return
+        page.last_refreshed_layout = layout
         if page is self.container and self.interface.window:
             self.interface.window.on_resize()
         page.content.interface.refresh()
@@ -210,7 +224,7 @@ class SplitScaffoldImpl:
         page = self.current_container
         if page is not self.container and page.content is widget:
             return page
-        page = self.create_page()
+        page = self.create_page(pushed=True)
         page.native.backgroundColor = UIColor.systemBackgroundColor()
         page.on_pop = on_pop
         page.controller.title = title
