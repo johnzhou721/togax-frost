@@ -6,6 +6,7 @@ from togax_frost.libs.ios import supports_liquid_glass
 from togax_frost.libs.uikit import UIUserInterfaceLayoutDirectionRightToLeft
 from togax_frost.page_entry import ios  # noqa: F401 - install standard page hooks
 from togax_frost.page_entry.ios.scaffolds.appearance import apply_bleed, page_edges
+from togax_frost.page_entry.ios.scaffolds.base import bind_page
 from togax_frost.page_entry.ios.scaffolds.safe_area import apply_safe_area
 
 from .scaffold import (
@@ -40,7 +41,7 @@ _measure_page = TogaSplitScaffoldImpl.measure_page
 @wraps(_measure_page)
 def _measure_page_with_edges(self, page):
     _measure_page(self, page)
-    page.scaffold_page = page
+    bind_page(page)
     page.allow_top_blur = not (page is self.container and self.navigation_bar_hidden)
     safe = page.native.safeAreaInsets
     # The standard hook reserves only the visible sidebar.

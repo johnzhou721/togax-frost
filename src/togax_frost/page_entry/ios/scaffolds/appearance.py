@@ -21,12 +21,13 @@ def _below_status_bar(scaffold, page):
 
 
 def page_edges(page):
-    """Read the last applied edges before layout replaces them.
+    """Snapshot the resolved edges that affect the content layout.
 
-    Toga has already overwritten top_inset when it calls notify_resize.
-    original_top_inset still holds the previous bar height, even during bleed.
+    The pre-bleed height can change while the final top inset stays zero.
+    The scrim and embedded legacy scrollers still need that height.
     """
     return (
+        page.top_inset,
         page.original_top_inset,
         page.bottom_inset,
         page.left_inset,
@@ -46,7 +47,7 @@ def apply_bleed(scaffold, page):
     if bleed is None:
         bleed = scaffold.interface.bleed_top
 
-    page.scaffold_page = page
+    assert page.scaffold_page is page
     page.original_top_inset = page.top_inset
     if hidden_root and bleed:
         bleed = not legacy and _below_status_bar(scaffold, page)
