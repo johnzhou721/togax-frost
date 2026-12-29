@@ -5,11 +5,24 @@ from toga.constants import BOLD, COLUMN, ROW
 from toga_iOS.widgets.box import Box as IOSBox
 from togax_frost import page_entry as frost
 from togax_frost.page_entry.ios.base import _NavigationEdge
+from togax_frost.page_entry.ios.widgets import ScrollContainer as IOSScrollContainer
 
 from .collection import COVER, GARDEN, PRINTS, WATER, Print, image
 from .page_entry import SplitScaffold
 
 COVER_HEIGHT = 348
+
+
+class FolioScrollContainerImpl(IOSScrollContainer):
+    def set_bounds(self, x, y, width, height):
+        super().set_bounds(x, y, width, height)
+        self.native.layoutIfNeeded()
+        self.native.refreshContent()
+
+
+class FolioScrollContainer(frost.ScrollContainer):
+    def _create(self):
+        return FolioScrollContainerImpl(interface=self)
 
 
 class EdgeBoxImpl(_NavigationEdge, IOSBox):
@@ -81,7 +94,7 @@ def rail(photos, page):
                 ],
             )
         )
-    return frost.ScrollContainer(
+    return FolioScrollContainer(
         content=strip, horizontal=True, vertical=False, height=210
     )
 
@@ -205,7 +218,7 @@ class Folio(toga.App):
                 ),
             ],
         )
-        page.context = frost.ScrollContainer(
+        page.context = FolioScrollContainer(
             content=gallery, horizontal=False, on_scroll=parallax
         )
         return page
