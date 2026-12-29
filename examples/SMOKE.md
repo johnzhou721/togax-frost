@@ -15,7 +15,7 @@ For every endpoint, lift your finger and let the bounce settle. The last item mu
 
 On 18.3, first launch Sidebar in portrait. Without tapping inside the app, rotate to landscape left, portrait, landscape right and portrait. Check that Sidebar stays open and responds. This exercises the removal of side insets while legacy bar tracking is active. Return phones to landscape for the checks below.
 
-1. Leave **Gallery top bleed** off and **Safe mode** on. Scroll the painting halfway offscreen and back. On 27, expect the sharp image inside the content bounds and a continuation into any overlapping side insets. No extra extension above or below the painting. On 18, expect an ordinary image.
+1. Leave **Gallery top bleed** off and **Safe mode** on. Scroll the painting halfway offscreen and back. On 27, expect the sharp image inside the content bounds and a continuation into any overlapping side insets. No extra extension above or below the painting. On 18, expect the image to fill the safe width without side extensions.
 2. Tap **Open static image** below **Open Coast study**. Turn **Safe mode** off and on. On a landscape phone running 27, the side extensions should disappear and return. On both phones, rotate to the opposite landscape. Check for a stale strip, then return to portrait. On iPad, hide and show Library. A separate column needs no extension. Tap Back.
 3. On iPhone 27, open **Coast study**. Drag diagonally and tap Back. Expect both axes to move and the gallery to return.
 4. On iPad Pro 27, show Library. Drag the divider once if available and watch for jumps. Scroll the gallery to the very bottom. Swipe the last strip left to **Clay / 12.16**. Check that the entire label and **Open Clay study** button remain visible.

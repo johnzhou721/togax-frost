@@ -37,7 +37,7 @@ For a plain iPad window with the root bar hidden, rounded corners can contribute
 
 ## Horizontal background extension
 
-The gallery uses Frost ImageView inside a vertical scroll view. Tap **Open static image** below **Open Coast study** to view the same artwork without a scroll view. Toggle **Safe mode** there or in the gallery. On iOS 26 and later, UIKit extends the image background into the landscape phone’s side insets when safe mode is on. Earlier systems use the standard image without extensions. An overlapping Library sidebar reserves its edge even when safe mode is off. The sharp area follows the ordinary content bounds.
+The gallery uses Frost ImageView inside a vertical scroll view. Tap **Open static image** below **Open Coast study** to view the same artwork without a scroll view. Toggle **Safe mode** there or in the gallery. On iOS 26 and later, UIKit extends the image background into the landscape phone’s side insets when safe mode is on. Earlier systems fill the available row without extensions. An overlapping Library sidebar reserves its edge even when safe mode is off. The sharp area follows the ordinary content bounds.
 
 ## Header artwork
 

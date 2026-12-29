@@ -10,6 +10,14 @@ from togax_frost.libs.ios import system_version
 from .base import _NavigationEdge
 
 
+class _LegacyImageView(TogaImageView):
+    """Fill the same Pack rectangle on older systems without extending it."""
+
+    def rehint(self):
+        super().rehint()
+        self.native.contentMode = UIViewContentMode.ScaleAspectFill
+
+
 class _ExtendedImageView(_NavigationEdge, TogaImageView):
     scroll_horizontal = True
     scroll_vertical = False
@@ -54,4 +62,4 @@ class _ExtendedImageView(_NavigationEdge, TogaImageView):
         self.interface.intrinsic.height = height
 
 
-ImageView = _ExtendedImageView if system_version() >= 26 else TogaImageView
+ImageView = _ExtendedImageView if system_version() >= 26 else _LegacyImageView
