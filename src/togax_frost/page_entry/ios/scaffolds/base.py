@@ -34,6 +34,9 @@ def _root_layout(self, container):
 
 @wraps(_pushed_native_layout)
 def _pushed_layout(self, container):
+    # UIKit can report safe-area changes after Toga detaches a popped page.
+    if container.content is None:
+        return
     container.scaffold_page = container
     container.allow_top_blur = True
     return _pushed_native_layout(self, container)

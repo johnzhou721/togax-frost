@@ -35,6 +35,9 @@ class Scaffold(TogaScaffold):
         return page
 
     def pushed_native_layout(self, container):
+        # UIKit can report safe-area changes after Toga detaches a popped page.
+        if container.content is None:
+            return
         previous = page_edges(container)
         bar = self.nav_controller.navigationBar.frame
         container.top_inset = bar.origin.y + bar.size.height
