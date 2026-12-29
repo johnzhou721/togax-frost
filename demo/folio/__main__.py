@@ -14,15 +14,20 @@ COVER_HEIGHT = 348
 
 class EdgeBoxImpl(_NavigationEdge, IOSBox):
     scroll_horizontal = True
-    scroll_vertical = False
     _scroll_view = None
 
 
 class EdgeBox(toga.Box):
-    """Extend the background sideways while keeping children in their Pack bounds."""
+    """Extend the background while keeping children in their Pack bounds."""
+
+    def __init__(self, *, scroll_vertical=False, **kwargs):
+        self.scroll_vertical = scroll_vertical
+        super().__init__(**kwargs)
 
     def _create(self):
-        return EdgeBoxImpl(interface=self)
+        impl = EdgeBoxImpl(interface=self)
+        impl.scroll_vertical = self.scroll_vertical
+        return impl
 
 
 def button(text, action, **style):
@@ -104,6 +109,7 @@ def light_table(page, selection, **kwargs):
     photo = selection
     page.detail_title = "Light table"
     mat = EdgeBox(
+        scroll_vertical=True,
         direction=COLUMN,
         flex=1,
         background_color=photo.colors[0],
