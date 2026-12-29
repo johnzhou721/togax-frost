@@ -1,0 +1,263 @@
+"""Folio, a pocket exhibition built with the public Toga and Frost APIs."""
+
+import toga
+from toga.constants import BOLD, COLUMN, ROW
+from togax_frost import page_entry as frost
+
+from .collection import COVER, GARDEN, PRINTS, WATER, Print, image
+
+
+def button(text, action, **style):
+    return toga.Button(text, on_press=lambda widget, **kw: action(), height=46, **style)
+
+
+def picture(photo, **style):
+    return frost.ImageView(image(photo), alt_label=photo.title, **style)
+
+
+def ribbon(photo):
+    return toga.Box(
+        direction=ROW,
+        children=[
+            toga.Box(background_color=color, flex=1, height=6) for color in photo.colors
+        ],
+    )
+
+
+def heading(label, title):
+    return toga.Box(
+        direction=COLUMN,
+        margin=(22, 22, 10, 22),
+        gap=4,
+        children=[
+            toga.Label(label, font_size=12, font_weight=BOLD, color="#43867B"),
+            toga.Label(title, font_size=27, font_weight=BOLD),
+        ],
+    )
+
+
+def rail(photos, page):
+    strip = toga.Box(direction=ROW, gap=16, margin=(0, 22))
+    for photo in photos:
+        strip.add(
+            toga.Box(
+                direction=COLUMN,
+                width=236,
+                children=[
+                    picture(photo, width=236, height=158),
+                    ribbon(photo),
+                    button(photo.title + "  ›", lambda p=photo: page.show_detail(p)),
+                ],
+            )
+        )
+    return frost.ScrollContainer(
+        content=strip, horizontal=True, vertical=False, height=210
+    )
+
+
+def atlas():
+    page = frost.DetailContainer(
+        on_show_detail=light_table, detail_bleed_top=False, height=52 * len(PRINTS) + 20
+    )
+    rows = toga.Box(direction=COLUMN, margin=(0, 22, 26, 22), gap=6)
+    for photo in PRINTS:
+        row = toga.Box(direction=ROW)
+        row.add(
+            button(
+                photo.title,
+                lambda p=photo: page.show_detail(p),
+                width=164,
+                font_size=15,
+            )
+        )
+        for color in photo.colors:
+            row.add(toga.Box(background_color=color, flex=1, height=46))
+        rows.add(row)
+    page.context = rows
+    return page
+
+
+def light_table(page, selection, **kwargs):
+    """Change the mat around an uncropped photograph using its own colors."""
+    photo = selection
+    page.detail_title = "Light table"
+    mat = toga.Box(
+        direction=COLUMN,
+        flex=1,
+        background_color=photo.colors[0],
+        children=[
+            toga.ImageView(image(photo), alt_label=photo.title, flex=1, margin=28)
+        ],
+    )
+    value = toga.Label(photo.colors[0], font_weight=BOLD, margin=(14, 22))
+    swatches = toga.Box(direction=ROW, margin=(0, 22, 20, 22), gap=6)
+
+    def choose(color):
+        value.text = color
+        mat.style.background_color = color
+        for tile, shade in zip(swatches.children, photo.colors, strict=True):
+            tile.text = "●" if shade == color else ""
+
+    for color in photo.colors:
+        swatches.add(
+            button(
+                "",
+                lambda c=color: choose(c),
+                background_color=color,
+                flex=1,
+                color="white" if int(color[3:5], 16) < 145 else "black",
+            )
+        )
+    choose(photo.colors[0])
+    page.detail = toga.Box(direction=COLUMN, children=[mat, value, swatches])
+
+
+class Folio(toga.App):
+    def startup(self):
+        self.bookmarks = self.paths.data / "favorites.txt"
+        self.saved = (
+            set(self.bookmarks.read_text().splitlines())
+            if self.bookmarks.exists()
+            else set()
+        )
+        self.main_window = toga.MainWindow(title="Folio")
+        self.main_window.content = frost.Scaffold(self.gallery(), bleed_top=True)
+        self.main_window.show()
+
+    def gallery(self):
+        page = frost.DetailContainer(on_show_detail=self.open_page)
+        self.favorites = button(
+            "Favorites", lambda: page.show_detail("Favorites"), flex=1
+        )
+        self.update_favorites()
+        gallery = toga.Box(
+            direction=COLUMN,
+            children=[
+                toga.Box(direction=ROW, children=[picture(COVER, flex=1, height=348)]),
+                ribbon(COVER),
+                heading("FEATURED PRINT", COVER.title),
+                toga.Box(
+                    direction=ROW,
+                    margin=(0, 22),
+                    children=[
+                        toga.Label(COVER.author, flex=1, font_size=16),
+                        button("View print  ›", lambda: page.show_detail(COVER)),
+                    ],
+                ),
+                heading("01     /     BLOOM", "In the garden"),
+                rail(GARDEN, page),
+                heading("02     /     WATER", "Between raindrops"),
+                rail(WATER, page),
+                heading("03     /     COLOR", "Open the light table"),
+                atlas(),
+                toga.Box(
+                    direction=ROW,
+                    margin=(0, 12, 24, 12),
+                    children=[
+                        button(
+                            "All prints", lambda: page.show_detail("All prints"), flex=1
+                        ),
+                        self.favorites,
+                    ],
+                ),
+            ],
+        )
+        page.context = frost.ScrollContainer(content=gallery, horizontal=False)
+        return page
+
+    def update_favorites(self):
+        self.favorites.enabled = bool(self.saved)
+        self.favorites.text = f"Favorites  ({len(self.saved)})"
+
+    def save(self, photo, saved):
+        if saved:
+            self.saved.add(photo.slug)
+        else:
+            self.saved.discard(photo.slug)
+        self.bookmarks.parent.mkdir(parents=True, exist_ok=True)
+        self.bookmarks.write_text("\n".join(sorted(self.saved)))
+        self.update_favorites()
+
+    def open_page(self, widget, selection, **kwargs):
+        if isinstance(selection, Print):
+            widget.detail_bleed_top = True
+            widget.detail_title = selection.title
+            widget.detail = self.print_view(selection)
+        else:
+            widget.detail_bleed_top = False
+            widget.detail_title = selection
+            widget.detail = self.index(selection == "Favorites")
+
+    def print_view(self, photo):
+        page = frost.DetailContainer(on_show_detail=light_table, detail_bleed_top=False)
+
+        def toggle():
+            self.save(photo, photo.slug not in self.saved)
+            favorite.text = label()
+
+        def label():
+            return "♥  Saved" if photo.slug in self.saved else "♡  Save"
+
+        favorite = button(label(), toggle, flex=1)
+        page.context = toga.Box(
+            direction=COLUMN,
+            children=[
+                toga.Box(direction=ROW, flex=1, children=[picture(photo, flex=1)]),
+                ribbon(photo),
+                heading("PHOTOGRAPH BY", photo.author),
+                toga.Box(
+                    direction=ROW,
+                    margin=(0, 12, 12, 12),
+                    children=[
+                        favorite,
+                        button(
+                            "Light table  ›", lambda: page.show_detail(photo), flex=1
+                        ),
+                    ],
+                ),
+            ],
+        )
+        return page
+
+    def index(self, favorites):
+        photos = {p.title: p for p in PRINTS if not favorites or p.slug in self.saved}
+
+        def subtitle(photo):
+            return ("♥  " if photo.slug in self.saved else "") + photo.author
+
+        def mark(row, saved):
+            photo = photos[row.title]
+            self.save(photo, saved)
+            if favorites and not saved:
+                rows.data.remove(row)
+            else:
+                row.subtitle = subtitle(photo)
+
+        def open_print(widget, selection, **kwargs):
+            self.open_page(widget, photos[selection.title])
+
+        def sync(widget, **kwargs):
+            for row in list(rows.data):
+                photo = photos[row.title]
+                if favorites and photo.slug not in self.saved:
+                    rows.data.remove(row)
+                else:
+                    row.subtitle = subtitle(photo)
+
+        rows = frost.DetailedList(
+            data=[(p.title, subtitle(p)) for p in photos.values()],
+            primary_action="Save",
+            on_primary_action=lambda w, row, **kw: mark(row, True),
+            secondary_action="Remove",
+            on_secondary_action=lambda w, row, **kw: mark(row, False),
+        )
+        return frost.DetailContainer(
+            context=rows,
+            on_show_detail=open_print,
+            on_hide_detail=sync,
+            detail_bleed_top=True,
+        )
+
+
+if __name__ == "__main__":
+    Folio("Folio", "org.example.frostlocal.FrostFolio").main_loop()
