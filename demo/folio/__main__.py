@@ -1,10 +1,13 @@
-"""Folio, a pocket exhibition built with the public Toga and Frost APIs."""
+"""Folio, a pocket exhibition using the Sidebar example’s split scaffold."""
 
 import toga
 from toga.constants import BOLD, COLUMN, ROW
 from togax_frost import page_entry as frost
 
 from .collection import COVER, GARDEN, PRINTS, WATER, Print, image
+from .page_entry import SplitScaffold
+
+COVER_HEIGHT = 348
 
 
 def button(text, action, **style):
@@ -121,7 +124,7 @@ class Folio(toga.App):
             else set()
         )
         self.main_window = toga.MainWindow(title="Folio")
-        self.main_window.content = frost.Scaffold(self.gallery(), bleed_top=True)
+        self.main_window.content = SplitScaffold(self.gallery(), bleed_top=True)
         self.main_window.show()
 
     def gallery(self):
@@ -130,10 +133,20 @@ class Folio(toga.App):
             "Favorites", lambda: page.show_detail("Favorites"), flex=1
         )
         self.update_favorites()
+        cover = picture(COVER, flex=1, height=COVER_HEIGHT)
+
+        def parallax(scroller, **kwargs):
+            # Keep the bottom anchored to the ribbon. On pull-down the
+            # negative margin fills the space above the gallery.
+            offset = scroller.vertical_position
+            shift = offset if offset < 0 else min(offset, COVER_HEIGHT) // 2
+            if cover.style.margin_top != shift:
+                cover.style.update(margin_top=shift, height=COVER_HEIGHT - shift)
+
         gallery = toga.Box(
             direction=COLUMN,
             children=[
-                toga.Box(direction=ROW, children=[picture(COVER, flex=1, height=348)]),
+                toga.Box(direction=ROW, children=[cover]),
                 ribbon(COVER),
                 heading("FEATURED PRINT", COVER.title),
                 toga.Box(
@@ -162,7 +175,9 @@ class Folio(toga.App):
                 ),
             ],
         )
-        page.context = frost.ScrollContainer(content=gallery, horizontal=False)
+        page.context = frost.ScrollContainer(
+            content=gallery, horizontal=False, on_scroll=parallax
+        )
         return page
 
     def update_favorites(self):

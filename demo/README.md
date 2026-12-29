@@ -1,10 +1,10 @@
 # Frost Folio
 
-Folio is an offline gallery of ten [CC0 photographs](CREDITS.md). The app uses a single Frost scaffold, public Frost and Toga widgets, and the standard library. All photographs ship with the app.
+Folio is an offline gallery of ten [CC0 photographs](CREDITS.md). The app uses Frost and Toga widgets with a local copy of the Sidebar example’s iOS split scaffold. All photographs ship with the app.
 
 ## A 30-second tour
 
-1. Scroll the gallery slowly. Watch the cover pass beneath the navigation bar, then swipe across **In the garden**.
+1. On a wide iPad, show Library and check that the cover extends behind the sidebar while its subject stays in the gallery. Hide Library to restore the full width. Scroll slowly and pull down to stretch the cover. Watch the cover pass beneath the navigation bar, then swipe across **In the garden**.
 2. Tap **First bloom** below its photograph. Save the print, then tap **Light table**. Tap the color swatches to change the surround and read each hex value.
 3. Go back twice. Scroll down to the color index. Tap a title to move directly to its light table.
 4. Open **Favorites** at the bottom of the gallery. Favorites persist locally. Both lists support Save and Remove swipe actions.
